@@ -1,0 +1,16 @@
+name: Dependabot PR
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-${{ github.event.pull_request.number }}
+
+jobs:
+  dependabot:
+    uses: jjsmackay/.github/.github/workflows/dependabot.yml@main

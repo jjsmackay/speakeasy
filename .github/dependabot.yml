@@ -1,22 +1,31 @@
+# Quiet by design: one grouped PR per ecosystem a month, releases at least a
+# week old, and non-major updates merge themselves once CI passes
+# (.github/workflows/dependabot-pr.yml, shared from jjsmackay/.github). Security updates ignore all of this and
+# arrive as soon as they're published.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope
-    schedule:
-      interval: weekly
     groups:
-      androidx:
-        patterns: ["androidx.*"]
-      kotlin-agp:
-        # The Compose compiler plugin must match the Kotlin version, and AGP pins a minimum Gradle.
-        patterns: ["org.jetbrains.kotlin*", "com.android.*"]
+      # One group, so Kotlin and the Compose compiler plugin always move together.
+      gradle:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
       include: scope
-    schedule:
-      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

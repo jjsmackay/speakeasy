@@ -19,7 +19,9 @@ The APK lands in `app/build/outputs/apk/debug/`. Install it with `adb install -r
 openspec validate --all
 ```
 
-CI runs the Gradle checks, plus gitleaks. Every CI run uploads a debug APK as an artifact.
+CI runs the Gradle checks, plus gitleaks, and keeps the debug APK as an artifact for 14 days. Both checks must pass before anything merges to `main`.
+
+Dependabot opens one grouped PR per ecosystem a month. Patch and minor updates merge themselves once CI passes; a major update waits for review.
 
 If you changed how Speakeasy finds or uploads recordings, also test it on a real device against a Speakr instance, and say in the PR which device, Android version and Recorder version you used.
 
