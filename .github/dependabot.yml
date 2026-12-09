@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    commit-message:
+      prefix: chore
+      include: scope
+    schedule:
+      interval: weekly
+    groups:
+      androidx:
+        patterns: ["androidx.*"]
+      kotlin-agp:
+        # The Compose compiler plugin must match the Kotlin version, and AGP pins a minimum Gradle.
+        patterns: ["org.jetbrains.kotlin*", "com.android.*"]
+  - package-ecosystem: github-actions
+    directory: /
+    commit-message:
+      prefix: ci
+      include: scope
+    schedule:
+      interval: monthly
