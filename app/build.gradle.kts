@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "io.github.jjsmackay.speakeasy"
+    // Compose BOM 2026.12 needs compileSdk 37.1 or later; 37.0 fails the AAR metadata check.
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
