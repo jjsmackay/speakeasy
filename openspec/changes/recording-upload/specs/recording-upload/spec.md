@@ -1,0 +1,120 @@
+# Spec Delta
+
+## Purpose
+
+Defines how Speakeasy decides which Pixel Recorder copies to send to Speakr, what each upload carries, and how it reacts to each answer, so every recording arrives once and nothing is lost to a transient failure.
+
+## ADDED Requirements
+
+### Requirement: Candidate recordings
+A sync run SHALL consider only audio items in the media index whose relative path starts with `Recordings/`, whose display name ends in `.m4a` (any case), and which are not pending.
+
+#### Scenario: Recorder copy
+- **WHEN** `Recordings/Meeting notes.m4a` is indexed and not pending
+- **THEN** the run considers it
+
+#### Scenario: Other audio
+- **WHEN** `Music/song.m4a` or `Recordings/clip.wav` is indexed
+- **THEN** the run ignores it
+
+### Requirement: Handled files are skipped
+The app SHALL remember every recording it has handled by relative path, display name, size and modified time, and a run SHALL skip a recording whose four values match a handled one.
+
+#### Scenario: Already uploaded
+- **GIVEN** `Recordings/a.m4a` was uploaded with size 1000 and modified time T
+- **WHEN** a run finds it unchanged
+- **THEN** it is not hashed or uploaded again
+
+#### Scenario: File changed
+- **WHEN** a handled file's size or modified time changes
+- **THEN** the run treats it as a new candidate
+
+### Requirement: Settle before upload
+A run SHALL NOT hash or upload a recording modified less than 20 seconds before the run looks at it, and SHALL arrange another run soon enough to pick it up once it settles.
+
+#### Scenario: Still being written
+- **WHEN** a run finds a candidate modified 5 seconds ago
+- **THEN** it skips it this run, and another run is scheduled about 30 seconds later
+
+### Requirement: Content dedupe
+The app SHALL compute the SHA-256 of each candidate's bytes, and SHALL record the candidate as handled without uploading when that hash matches a recording already uploaded or skipped.
+
+#### Scenario: Same audio, new name
+- **GIVEN** a recording with hash H was uploaded
+- **WHEN** a run finds a renamed copy whose hash is H
+- **THEN** it is recorded as a duplicate and not uploaded
+
+### Requirement: Upload request
+The app SHALL upload each new candidate to `POST {url}/api/v1/recordings/upload` as multipart with: `file` (the recording, `audio/mp4`, its display name), `idempotency_key=pixel-recorder-<sha256 hex>`, `file_last_modified` (modified time in ms), `notes="Pixel Recorder: <display name>"`, `tag_ids[0]` and `folder_id` only when set, and no `title` or `meeting_date`.
+
+#### Scenario: Tag set, folder not
+- **GIVEN** settings hold tag 7 and no folder
+- **WHEN** `Recordings/Standup.m4a` with hash H and modified time 1765400000 s is uploaded
+- **THEN** the request carries `tag_ids[0]=7`, `idempotency_key=pixel-recorder-H`, `file_last_modified=1765400000000`, `notes=Pixel Recorder: Standup.m4a`, and no `folder_id`, `title` or `meeting_date`
+
+### Requirement: Accepted uploads
+The app SHALL treat 202, and 200 with `idempotent_replay: true`, as success: it records the recording as handled, with its hash and the Speakr recording ID.
+
+#### Scenario: Replay after a lost answer
+- **WHEN** the server answers 200 with `idempotent_replay: true` and ID 123
+- **THEN** the recording is recorded as uploaded with ID 123
+
+### Requirement: Rejected files
+On 400 or 413 the app SHALL mark that recording as rejected with the error code, SHALL NOT retry it automatically, and SHALL carry on with the other candidates.
+
+#### Scenario: Damaged file
+- **WHEN** the server answers 400 with code `audio_decode_failed`
+- **THEN** the recording is marked rejected with that code, and the run moves on to the next candidate
+
+### Requirement: Run-stopping failures
+On 401, 403, 429, 507, any 5xx, or a network failure, the app SHALL stop the run without marking the current recording as handled, and SHALL retry later: after `Retry-After` for 429, with backoff for the rest, and not until settings change for 401 and 403.
+
+#### Scenario: Server down
+- **WHEN** the upload fails to connect
+- **THEN** the recording stays unhandled, the run stops, and a retry is scheduled with backoff
+
+#### Scenario: Rate limited
+- **WHEN** the server answers 429 with `Retry-After: 120`
+- **THEN** the run stops and the next attempt is no sooner than 120 seconds later
+
+#### Scenario: Token revoked
+- **WHEN** the server answers 401
+- **THEN** the run stops, the status says the token was rejected, and no automatic retry happens until settings are saved again
+
+#### Scenario: Speakr storage full
+- **WHEN** the server answers 507
+- **THEN** the run stops, the status says Speakr's storage quota is full, and a retry is scheduled with backoff
+
+### Requirement: One run at a time
+The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it.
+
+#### Scenario: Double trigger
+- **WHEN** "Sync now" is pressed while a sync is running
+- **THEN** no second upload of the same recording starts
+
+### Requirement: First-run backlog choice
+Until the user chooses, the app SHALL NOT upload anything. Once the connection is ready it SHALL offer two choices about the recordings already present: upload them, or skip them, which records each as handled, with its hash, without uploading.
+
+#### Scenario: Skip existing
+- **GIVEN** three recordings are under `Recordings/` and no choice has been made
+- **WHEN** the user chooses to skip them
+- **THEN** all three are recorded as skipped and none is uploaded, and a recording made afterwards is uploaded
+
+#### Scenario: Upload existing
+- **WHEN** the user chooses to upload them
+- **THEN** a sync runs and uploads all three
+
+### Requirement: Network preference respected
+Syncs SHALL run only on an unmetered network when the Wi-Fi-only setting is on, and on any connected network when it is off.
+
+#### Scenario: Wi-Fi only on mobile data
+- **GIVEN** Wi-Fi-only is on and the phone is on mobile data
+- **WHEN** a sync is requested
+- **THEN** it waits until an unmetered network is available
+
+### Requirement: Read-only towards recordings
+The app SHALL NOT delete, move, rename or modify any recording.
+
+#### Scenario: After upload
+- **WHEN** a recording is uploaded
+- **THEN** the file in `Recordings/` is unchanged
