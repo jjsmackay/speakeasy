@@ -13,7 +13,7 @@
 
 ## 3. Speakr client
 
-- [ ] 3.1 Add `SpeakrClient` on OkHttp with a bearer-header interceptor and a sealed result type, and `tokenInfo()` against `/api/v1/tokens/current` with scope checking (`upload` and `read`, or `full`); verify with MockWebServer tests for ready, missing scopes, 401, connection failure, and that the token appears only in the `Authorization` header
+- [x] 3.1 Add `SpeakrClient` on OkHttp with a bearer-header interceptor and a sealed result type, and `tokenInfo()` against `/api/v1/tokens/current` with scope checking (`upload` and `read`, or `full`); verify with MockWebServer tests for ready, missing scopes, 401, connection failure, and that the token appears only in the `Authorization` header
 - [ ] 3.2 Add `tags()` and `folders()` parsing `{"tags": [...]}` and a bare folder array, tolerating unknown fields and an empty folder list; verify with MockWebServer tests using the response shapes from the Speakr API reference
 
 ## 4. Screen
