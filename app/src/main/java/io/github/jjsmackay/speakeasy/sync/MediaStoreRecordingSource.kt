@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
+import androidx.core.net.toUri
 import java.io.FileNotFoundException
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,7 @@ class MediaStoreRecordingSource(private val resolver: ContentResolver) : Recordi
     }
 
     override fun open(candidate: Candidate): InputStream =
-        resolver.openInputStream(Uri.parse(candidate.handle))
+        resolver.openInputStream(candidate.handle.toUri())
             ?: throw FileNotFoundException("No stream for ${candidate.displayName}")
 
     companion object {
