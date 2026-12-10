@@ -67,6 +67,7 @@ class SettingsStoreTest {
         now = 3_000
         timed.setWifiOnly(true)
         timed.setTagId(4)
+        timed.setFolderId(7)
         assertEquals(2_000L, timed.savedAtMillis())
     }
 

@@ -22,7 +22,12 @@
 
 **Arming points: `Application.onCreate` and settings save.** `Application.onCreate` calls `SyncScheduler.armAtStart()`, which enqueues `sync-on-audio` with `KEEP`. The start may be WorkManager waking the process to run that very trigger, and `REPLACE` there would cancel it while still `ENQUEUED`, leaving the recording for the hourly run. Settings save calls `armAfterSettingsSaved()`, which re-arms `sync-on-audio` with `REPLACE` so a changed network constraint applies, unless it is `RUNNING`; that run re-arms itself with the new constraint as it ends. Both enqueue `sync-periodic` with `UPDATE`. A reboot is covered by WorkManager's reschedule receiver (`RECEIVE_BOOT_COMPLETED`, merged in by the library and kept in `recording-upload`). The content-trigger job is re-registered by WorkManager on boot, so it needs no boot receiver of its own.
 
-**Readiness check inside the engine, not in the scheduler.** The engine already returns early when not ready. Add "last run stopped on auth, and settings saved since" to that check using a `settingsSavedAt` timestamp against the run table. Triggers stay armed while not ready, because disarming and re-arming on every state change is more code and more ways to end up disarmed.
+**Readiness check inside the engine, not in the scheduler.** The engine already stops early, recording `NOT_CONFIGURED` or `NO_BACKLOG_CHOICE`, when Speakr is not set up or the backlog choice is not made. For automatic triggers (`NEW_AUDIO`, `PERIODIC`, `SETTLE`, `RATE_LIMIT`, `BACKOFF`) it also holds the run, doing nothing and recording no run, in two cases:
+
+- `READ_MEDIA_AUDIO` is not granted, checked through an `AudioAccess` port so the engine stays free of Android types. Without it MediaStore lists none of Recorder's copies, so a run would record an empty result. Home shows the audio-access screen instead.
+- The last finished run stopped on `AUTH_FAILED` or `WRONG_URL`, and `SettingsStore.savedAtMillis()` is null or older than that run. Only `setUrl` and `setToken` write that timestamp, so only saving the server URL or token lifts the hold; Wi-Fi-only, tag and folder changes don't. Not recording held runs keeps the stop on Home and the hold in place.
+
+Runs the user starts (`MANUAL`, `BACKLOG`, `RETRY`) are never held; one that gets past the stop replaces it as the last run, which ends the hold. On an `AUTH_FAILED` or `WRONG_URL` stop the worker also cancels queued follow-ups, though not the triggers. Triggers stay armed while not ready, because disarming and re-arming on every state change is more code and more ways to end up disarmed.
 
 **Trigger enum extended.** `MANUAL` and `SETTLE` (and `RETRY`) exist from `recording-upload`; add `NEW_AUDIO` and `PERIODIC`, with strings for Home.
 
