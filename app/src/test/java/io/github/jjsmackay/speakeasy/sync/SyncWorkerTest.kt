@@ -134,6 +134,21 @@ class SyncWorkerTest {
     }
 
     @Test
+    fun authFailureCancelsQueuedFollowUps() = runBlocking {
+        scheduler.scheduleSettle()
+        scheduler.scheduleAfter(120)
+        wifiOnly = true // keeps the requested sync queued
+        scheduler.syncNow()
+        source.files += recording("a.m4a")
+
+        assertEquals(ListenableWorker.Result.failure(), runSync(deps(failing(UploadResult.AuthFailed))))
+
+        for (name in listOf(SyncWorkNames.SETTLE, SyncWorkNames.LATER, SyncWorkNames.SYNC)) {
+            assertEquals(name, WorkInfo.State.CANCELLED, unique(name).single().state)
+        }
+    }
+
+    @Test
     fun notConfiguredDoesNothing() = runBlocking {
         source.files += recording("a.m4a")
         val deps = SyncDeps(SyncEngine(source, store, { null }, clock = { NOW_MILLIS }), scheduler)

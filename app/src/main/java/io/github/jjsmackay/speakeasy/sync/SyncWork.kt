@@ -19,6 +19,7 @@ import io.github.jjsmackay.speakeasy.settings.SettingsStore
 import io.github.jjsmackay.speakeasy.settings.speakrDataStore
 import io.github.jjsmackay.speakeasy.speakr.SpeakrClient
 import java.time.Duration
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 
 /** Unique work names. Follow-ups need their own names: `sync` is busy while they are enqueued. */
@@ -74,6 +75,16 @@ class SyncScheduler(
     suspend fun scheduleAfter(seconds: Long) {
         val request = syncRequest(RunTrigger.RATE_LIMIT) { setInitialDelay(Duration.ofSeconds(seconds)) }
         workManager.enqueueUniqueWork(SyncWorkNames.LATER, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    /**
+     * Cancels every queued sync but [current], the run asking: follow-ups included. Used when a
+     * retry can't succeed until the user changes settings.
+     */
+    suspend fun cancelPending(current: UUID) {
+        workManager.getWorkInfosByTagFlow(SyncWorkNames.TAG).first()
+            .filter { it.id != current && !it.state.isFinished }
+            .forEach { workManager.cancelWorkById(it.id) }
     }
 
     /** Records the recordings already present as skipped. Needs no network. */
@@ -151,7 +162,11 @@ class SyncWorker(
             StopReason.UNREACHABLE, StopReason.SERVER_ERROR, StopReason.QUOTA_FULL, StopReason.FAILED,
             StopReason.INTERRUPTED,
             -> Result.retry()
-            StopReason.AUTH_FAILED -> Result.failure()
+            StopReason.AUTH_FAILED -> {
+                // Nothing may retry until settings are saved, so drop queued follow-ups too.
+                deps.scheduler.cancelPending(current = id)
+                Result.failure()
+            }
             // Nothing to do until the user sets up Speakr or answers the backlog question.
             StopReason.NOT_CONFIGURED, StopReason.NO_BACKLOG_CHOICE -> Result.success()
         }
