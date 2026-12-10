@@ -4,6 +4,7 @@ import io.github.jjsmackay.speakeasy.speakr.UploadResult
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 /** A fixed clock for engine tests: 2026-12-10 00:00:00 UTC. */
@@ -39,7 +40,7 @@ class FakeSource(vararg files: FakeFile) : RecordingSource {
     val files = files.toMutableList()
 
     /** How many times each display name was opened, for hashing or upload. */
-    val opens = mutableMapOf<String, Int>()
+    val opens = ConcurrentHashMap<String, Int>()
 
     override suspend fun list(): List<Candidate> = files.map { it.candidate }
 
