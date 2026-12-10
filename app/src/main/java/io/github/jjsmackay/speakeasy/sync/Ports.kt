@@ -77,6 +77,12 @@ enum class RunTrigger {
 
     /** A follow-up after Speakr's `Retry-After`. */
     RATE_LIMIT,
+
+    /** The media index reported a change to audio. */
+    NEW_AUDIO,
+
+    /** The hourly fallback. */
+    PERIODIC,
 }
 
 /** Why a run ended early. A run with no stop reason went through every candidate. */
