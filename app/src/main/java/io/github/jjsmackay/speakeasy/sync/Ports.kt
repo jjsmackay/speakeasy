@@ -88,6 +88,12 @@ enum class StopReason {
     QUOTA_FULL,
     SERVER_ERROR,
     UNREACHABLE,
+
+    /** Something on the phone threw mid-run. Retried with backoff. */
+    FAILED,
+
+    /** The run was cancelled, for example when WorkManager stopped it because the network went. */
+    INTERRUPTED,
 }
 
 data class RunCounts(

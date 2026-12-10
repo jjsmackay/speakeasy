@@ -4,8 +4,10 @@ import io.github.jjsmackay.speakeasy.speakr.UploadResult
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,9 +38,24 @@ class SyncEngine(
     private val lock: Mutex = SyncLock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    /**
+     * Runs once and records the run. However it ends, the run row is finished with a stop reason:
+     * [StopReason.INTERRUPTED] if the run is cancelled (rethrown), [StopReason.FAILED] if anything
+     * else throws (returned, so the worker backs off and retries).
+     */
     suspend fun run(trigger: RunTrigger): RunResult = lock.withLock {
         val runId = store.startRun(trigger, clock())
-        val outcome = runLocked()
+        val progress = Progress()
+        val outcome = try {
+            runLocked(progress)
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                store.finishRun(runId, clock(), progress.counts, StopReason.INTERRUPTED)
+            }
+            throw e
+        } catch (_: Exception) {
+            Outcome(progress.counts, StopReason.FAILED)
+        }
         store.finishRun(runId, clock(), outcome.counts, outcome.stop)
         RunResult(runId, outcome.counts, outcome.stop, outcome.retryAfterSeconds)
     }
@@ -58,13 +75,18 @@ class SyncEngine(
 
     private class Outcome(val counts: RunCounts, val stop: StopReason?, val retryAfterSeconds: Long? = null)
 
-    private suspend fun runLocked(): Outcome {
+    /** Counts so far, kept outside [runLocked] so a run that throws still reports them. */
+    private class Progress {
+        var counts = RunCounts()
+    }
+
+    private suspend fun runLocked(progress: Progress): Outcome {
         val session = sessions.open() ?: return Outcome(RunCounts(), StopReason.NOT_CONFIGURED)
         val config = session.config
         val backlog = config.backlog
         if (backlog == Backlog.Unchosen) return Outcome(RunCounts(), StopReason.NO_BACKLOG_CHOICE)
 
-        var counts = RunCounts()
+        var counts by progress::counts
         for (candidate in candidates()) {
             if (store.isHandled(candidate.key)) continue
             if (backlog is Backlog.SkipExisting && candidate.addedSeconds <= backlog.cutoffSeconds) {
@@ -102,6 +124,8 @@ class SyncEngine(
                     save(candidate, hash, RecordingState.REJECTED, errorCode = result.code)
                     counts = counts.copy(rejected = counts.rejected + 1)
                 }
+                // Deleted or unreadable since it was hashed: stays unhandled, tried next run.
+                UploadResult.SourceUnreadable -> continue
                 UploadResult.AuthFailed -> return Outcome(counts, StopReason.AUTH_FAILED)
                 is UploadResult.RateLimited ->
                     return Outcome(counts, StopReason.RATE_LIMITED, result.retryAfterSeconds)

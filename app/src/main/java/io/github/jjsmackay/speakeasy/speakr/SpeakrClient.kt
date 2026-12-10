@@ -35,6 +35,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
+import okio.Buffer
 import okio.BufferedSink
 import okio.source
 
@@ -106,7 +107,11 @@ class SpeakrClient(baseUrl: String, token: String, http: OkHttpClient = sharedHt
                 uploadHttp.newCall(request).execute().use(::readUpload)
             }
         } catch (e: IOException) {
-            UploadResult.Transient(unreachable = reasonFor(e))
+            if (e.causes().any { it is SourceReadException }) {
+                UploadResult.SourceUnreadable
+            } else {
+                UploadResult.Transient(unreachable = reasonFor(e))
+            }
         }
     }
 
@@ -210,16 +215,53 @@ internal fun uploadBody(file: UploadFile): MultipartBody {
     return builder.build()
 }
 
-/** Streams the recording from a fresh stream on every write, so OkHttp may retry the body. */
+/**
+ * Streams the recording from a fresh stream on every write, so OkHttp may retry the body. A
+ * failure to open or read the file, or a file that is no longer [UploadFile.sizeBytes] long, is
+ * thrown as [SourceReadException], so [SpeakrClient.upload] can tell it from a network failure.
+ */
 private class StreamBody(private val file: UploadFile) : RequestBody() {
     override fun contentType(): MediaType = AUDIO_MP4
 
     override fun contentLength(): Long = file.sizeBytes
 
     override fun writeTo(sink: BufferedSink) {
-        file.open().source().use { sink.writeAll(it) }
+        readingSource { file.open().source() }.use { source ->
+            val buffer = Buffer()
+            var total = 0L
+            while (true) {
+                val read = readingSource { source.read(buffer, READ_CHUNK) }
+                if (read == -1L) break
+                total += read
+                if (total > file.sizeBytes) throw SourceReadException(null)
+                sink.write(buffer, read)
+            }
+            if (total != file.sizeBytes) throw SourceReadException(null)
+        }
+    }
+
+    /** Runs [block], which touches only the recording, turning any failure into [SourceReadException]. */
+    private inline fun <T> readingSource(block: () -> T): T =
+        try {
+            block()
+        } catch (e: IOException) {
+            throw SourceReadException(e)
+        } catch (e: RuntimeException) {
+            // A SecurityException when the permission went, or a provider's IllegalStateException.
+            throw SourceReadException(e)
+        }
+
+    private companion object {
+        const val READ_CHUNK = 64 * 1024L
     }
 }
+
+/** The recording couldn't be opened or read mid-upload, or changed length. Not a network failure. */
+private class SourceReadException(cause: Throwable?) : IOException("recording unreadable", cause)
+
+/** [this], its causes, and everything suppressed along the way. */
+private fun Throwable.causes(): Sequence<Throwable> =
+    generateSequence(this) { it.cause }.flatMap { sequenceOf(it) + it.suppressed }
 
 /**
  * Speakr's error `code` if it looks like one (`audio_decode_failed`), else null. Anything else
@@ -246,8 +288,7 @@ private fun reasonFor(e: IOException): UnreachableReason {
     // suppressed, and coroutines may rethrow a copy with the original as its cause. A TLS failure
     // on any address says more than a refusal on another, for example a server that answers on
     // IPv4 but not on IPv6.
-    val failures = generateSequence<Throwable>(e) { it.cause }.flatMap { sequenceOf(it) + it.suppressed }
-    return if (failures.any { it is SSLException }) UnreachableReason.TLS_FAILED else reasonForOne(e)
+    return if (e.causes().any { it is SSLException }) UnreachableReason.TLS_FAILED else reasonForOne(e)
 }
 
 private fun reasonForOne(e: IOException): UnreachableReason = when (e) {

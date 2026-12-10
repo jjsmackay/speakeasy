@@ -155,7 +155,9 @@ private fun LastRun(run: RunSummary?) {
         run.stop?.let { stop ->
             val colour = when (stop) {
                 // Unreachable is "try again later", not an error to alarm anyone with.
-                StopReason.UNREACHABLE, StopReason.RATE_LIMITED, StopReason.NO_BACKLOG_CHOICE ->
+                StopReason.UNREACHABLE, StopReason.RATE_LIMITED, StopReason.NO_BACKLOG_CHOICE,
+                StopReason.INTERRUPTED,
+                ->
                     MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.error
             }
@@ -207,4 +209,6 @@ private fun StopReason.message(): Int = when (this) {
     StopReason.QUOTA_FULL -> R.string.stop_quota_full
     StopReason.SERVER_ERROR -> R.string.stop_server_error
     StopReason.UNREACHABLE -> R.string.stop_unreachable
+    StopReason.FAILED -> R.string.stop_failed
+    StopReason.INTERRUPTED -> R.string.stop_interrupted
 }

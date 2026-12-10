@@ -1,6 +1,8 @@
 package io.github.jjsmackay.speakeasy.speakr
 
 import io.github.jjsmackay.speakeasy.sync.UploadFile
+import java.io.IOException
+import java.io.InputStream
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -40,6 +42,7 @@ class SpeakrUploadTest {
         tagId: Long? = null,
         folderId: Long? = null,
         fileLastModifiedMillis: Long? = 1_765_400_000_000,
+        open: () -> InputStream = { audio.inputStream() },
     ) = UploadFile(
         displayName = "Standup.m4a",
         sizeBytes = audio.size.toLong(),
@@ -47,7 +50,7 @@ class SpeakrUploadTest {
         fileLastModifiedMillis = fileLastModifiedMillis,
         tagId = tagId,
         folderId = folderId,
-        open = { audio.inputStream() },
+        open = open,
     )
 
     private fun respond(code: Int, body: String = "{}", header: Pair<String, String>? = null) {
@@ -201,6 +204,36 @@ class SpeakrUploadTest {
         assertTrue(result is UploadResult.Transient)
         assertNull((result as UploadResult.Transient).httpCode)
         assertTrue(result.unreachable != null)
+    }
+
+    // The recording, not the server, fails mid-upload
+
+    @Test
+    fun permissionLostBeforeTheBodyIsWrittenIsSourceUnreadable() = runBlocking {
+        respond(202, """{"id": 1}""")
+        val result = client().upload(file(open = { throw SecurityException("READ_MEDIA_AUDIO revoked") }))
+        assertEquals(UploadResult.SourceUnreadable, result)
+    }
+
+    @Test
+    fun fileDeletedMidBodyIsSourceUnreadable() = runBlocking {
+        respond(202, """{"id": 1}""")
+        val vanishing = {
+            object : InputStream() {
+                private var served = 0
+
+                override fun read(): Int =
+                    if (served++ < 4) 'x'.code else throw IOException("ENOENT")
+            }
+        }
+        assertEquals(UploadResult.SourceUnreadable, client().upload(file(open = vanishing)))
+    }
+
+    @Test
+    fun fileShorterThanItsSizeIsSourceUnreadable() = runBlocking {
+        respond(202, """{"id": 1}""")
+        val truncated = { audio.copyOf(audio.size - 3).inputStream() }
+        assertEquals(UploadResult.SourceUnreadable, client().upload(file(open = truncated)))
     }
 
     @Test

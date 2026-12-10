@@ -97,6 +97,20 @@ On 401, 403, 429, 507, any 5xx, or a network failure, the app SHALL stop the run
 - **WHEN** the server answers 507
 - **THEN** the run stops, the status says Speakr's storage quota is full, and a retry is scheduled with backoff
 
+### Requirement: Unreadable files
+When a recording can't be opened or read while it is hashed or sent, or its length changes during the upload, the app SHALL leave it unhandled, SHALL NOT treat this as a server failure, and SHALL carry on with the next candidate.
+
+#### Scenario: Deleted mid-upload
+- **WHEN** `Recordings/a.m4a` is deleted after it was hashed and before its upload finishes
+- **THEN** it stays unhandled, the run does not stop as unreachable, and the next candidate is uploaded
+
+### Requirement: Every run is recorded
+Every run SHALL be recorded with its finish time, its counts so far and, if it ended early, a stop reason, however it ends. An unexpected failure on the phone SHALL stop the run as failed and be retried with backoff; a run cancelled by the system SHALL be recorded as interrupted.
+
+#### Scenario: Unexpected failure
+- **WHEN** something on the phone throws during a run after one recording was uploaded
+- **THEN** the run is recorded as finished, failed, with one upload, and a retry is scheduled with backoff
+
 ### Requirement: One run at a time
 The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it.
 

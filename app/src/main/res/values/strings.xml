@@ -34,6 +34,8 @@
     <string name="stop_quota_full">Stopped: Speakr\'s storage quota is full. Speakeasy will try again later.</string>
     <string name="stop_server_error">Stopped: Speakr had a server error. Speakeasy will try again later.</string>
     <string name="stop_unreachable">Couldn\'t reach Speakr. Speakeasy will try again later.</string>
+    <string name="stop_failed">Stopped: something went wrong on this phone. Speakeasy will try again later.</string>
+    <string name="stop_interrupted">Interrupted before it finished. Speakeasy will try again.</string>
     <string name="home_recent_title">Recent recordings</string>
     <string name="home_no_recordings">No recordings in Recordings/ yet.</string>
     <string name="item_uploaded_id">Uploaded #%1$d</string>

@@ -148,7 +148,9 @@ class SyncWorker(
                 deps.scheduler.scheduleAfter(result.retryAfterSeconds ?: 0)
                 Result.success()
             }
-            StopReason.UNREACHABLE, StopReason.SERVER_ERROR, StopReason.QUOTA_FULL -> Result.retry()
+            StopReason.UNREACHABLE, StopReason.SERVER_ERROR, StopReason.QUOTA_FULL, StopReason.FAILED,
+            StopReason.INTERRUPTED,
+            -> Result.retry()
             StopReason.AUTH_FAILED -> Result.failure()
             // Nothing to do until the user sets up Speakr or answers the backlog question.
             StopReason.NOT_CONFIGURED, StopReason.NO_BACKLOG_CHOICE -> Result.success()

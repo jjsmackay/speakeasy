@@ -25,4 +25,10 @@ sealed interface UploadResult {
      * ([unreachable] set).
      */
     data class Transient(val httpCode: Int? = null, val unreachable: UnreachableReason? = null) : UploadResult
+
+    /**
+     * The recording couldn't be opened or read while it was being sent, or changed length: it was
+     * deleted, or read access went. Says nothing about the server.
+     */
+    data object SourceUnreadable : UploadResult
 }

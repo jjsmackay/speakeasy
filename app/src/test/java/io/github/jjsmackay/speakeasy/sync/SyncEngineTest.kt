@@ -2,6 +2,11 @@ package io.github.jjsmackay.speakeasy.sync
 
 import io.github.jjsmackay.speakeasy.speakr.UnreachableReason
 import io.github.jjsmackay.speakeasy.speakr.UploadResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -288,6 +293,65 @@ class SyncEngineTest {
         assertNull(result.stop)
         assertTrue(uploader.sent.isEmpty())
         assertTrue(store.recordings.isEmpty())
+    }
+
+    @Test
+    fun fileUnreadableDuringUploadStaysUnhandledAndTheRunMovesOn() = runBlocking {
+        val store = FakeStore()
+        val source = FakeSource(
+            recording("deleted.m4a", modifiedSeconds = NOW_SECONDS - 200),
+            recording("fine.m4a", modifiedSeconds = NOW_SECONDS - 100),
+        )
+        val uploader = FakeUploader(mutableListOf(UploadResult.SourceUnreadable))
+
+        val result = engine(source, store, session(uploader)).run(RunTrigger.MANUAL)
+
+        assertNull(result.stop)
+        assertEquals(listOf("deleted.m4a", "fine.m4a"), uploader.names)
+        assertNull(store.stateOf("deleted.m4a"))
+        assertEquals(RecordingState.UPLOADED, store.stateOf("fine.m4a"))
+        assertEquals(RunCounts(uploaded = 1), result.counts)
+    }
+
+    @Test
+    fun unexpectedExceptionStillFinishesTheRun() = runBlocking {
+        val store = FakeStore()
+        val source = FakeSource(
+            recording("first.m4a", modifiedSeconds = NOW_SECONDS - 200),
+            recording("second.m4a", modifiedSeconds = NOW_SECONDS - 100),
+        )
+        var calls = 0
+        val uploader = Uploader {
+            if (calls++ == 0) UploadResult.Accepted(1, replay = false) else throw IllegalStateException("bug")
+        }
+
+        val result = engine(source, store, session(uploader)).run(RunTrigger.MANUAL)
+
+        assertEquals(StopReason.FAILED, result.stop)
+        val run = store.runs.single()
+        assertEquals(NOW_MILLIS, run.finishedAt)
+        assertEquals(StopReason.FAILED, run.stop)
+        assertEquals(RunCounts(uploaded = 1), run.counts)
+        assertNull(store.stateOf("second.m4a"))
+    }
+
+    @Test
+    fun cancelledRunIsFinishedAsInterrupted() = runBlocking {
+        val store = FakeStore()
+        val started = CompletableDeferred<Unit>()
+        val uploader = Uploader {
+            started.complete(Unit)
+            awaitCancellation()
+        }
+        val job = launch(Dispatchers.Default) {
+            engine(FakeSource(recording("a.m4a")), store, session(uploader)).run(RunTrigger.MANUAL)
+        }
+        started.await()
+        job.cancelAndJoin()
+
+        val run = store.runs.single()
+        assertEquals(NOW_MILLIS, run.finishedAt)
+        assertEquals(StopReason.INTERRUPTED, run.stop)
     }
 
     @Test
