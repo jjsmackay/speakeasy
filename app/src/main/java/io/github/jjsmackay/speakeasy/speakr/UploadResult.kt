@@ -5,14 +5,20 @@ package io.github.jjsmackay.speakeasy.speakr
  * raw response body; [Rejected] carries only Speakr's parsed `code`.
  */
 sealed interface UploadResult {
-    /** 202, or 200 with `idempotent_replay: true`. [id] is the Speakr recording ID. */
+    /** Any 2xx carrying an ID, such as 202, or 200 with `idempotent_replay: true`. [id] is Speakr's. */
     data class Accepted(val id: Long, val replay: Boolean) : UploadResult
 
-    /** 400 or 413: this file won't be accepted as it is. [code] is Speakr's `code`, if any. */
-    data class Rejected(val code: String?) : UploadResult
+    /**
+     * 400, 413 or any other 4xx not named here: this file won't be accepted as it is. [code] is
+     * Speakr's `code`, or `http_<status>` when it gave none.
+     */
+    data class Rejected(val code: String) : UploadResult
 
     /** 401 or 403: the token is wrong, revoked, or lacks the `upload` scope. */
     data object AuthFailed : UploadResult
+
+    /** 404 or 405: there is no upload endpoint at the server URL. [httpCode] is which. */
+    data class WrongUrl(val httpCode: Int) : UploadResult
 
     /** 429. [retryAfterSeconds] comes from `Retry-After`, or a default when it is missing. */
     data class RateLimited(val retryAfterSeconds: Long) : UploadResult

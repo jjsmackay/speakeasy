@@ -151,7 +151,33 @@ class SpeakrUploadTest {
     @Test
     fun tooLargeIsRejected() = runBlocking {
         respond(413, "<html>Request Entity Too Large</html>")
-        assertEquals(UploadResult.Rejected(null), client().upload(file()))
+        assertEquals(UploadResult.Rejected("http_413"), client().upload(file()))
+    }
+
+    @Test
+    fun createdWithAnIdIsAccepted() = runBlocking {
+        respond(201, """{"id": 127}""")
+        assertEquals(UploadResult.Accepted(127, replay = false), client().upload(file()))
+    }
+
+    @Test
+    fun notFoundIsAWrongUrl() = runBlocking {
+        respond(404, "<html>Not Found</html>")
+        assertEquals(UploadResult.WrongUrl(404), client().upload(file()))
+    }
+
+    @Test
+    fun methodNotAllowedIsAWrongUrl() = runBlocking {
+        respond(405, "<html>Method Not Allowed</html>")
+        assertEquals(UploadResult.WrongUrl(405), client().upload(file()))
+    }
+
+    @Test
+    fun otherClientErrorIsRejectedWithTheStatus() = runBlocking {
+        respond(422, """{"error": "Unprocessable"}""")
+        respond(409, "conflict")
+        assertEquals(UploadResult.Rejected("http_422"), client().upload(file()))
+        assertEquals(UploadResult.Rejected("http_409"), client().upload(file()))
     }
 
     @Test
@@ -248,7 +274,7 @@ class SpeakrUploadTest {
             assertFalse(result.toString(), result.toString().contains(token))
             assertFalse(result.toString(), result.toString().contains("not accepted"))
         }
-        assertEquals(UploadResult.Rejected(null), results[0])
+        assertEquals(UploadResult.Rejected("http_400"), results[0])
     }
 
     @Test

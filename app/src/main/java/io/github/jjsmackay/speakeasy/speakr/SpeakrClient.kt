@@ -122,16 +122,23 @@ class SpeakrClient(baseUrl: String, token: String, http: OkHttpClient = sharedHt
 
     private fun readUpload(response: Response): UploadResult {
         val body = response.body.string()
-        return when (response.code) {
-            // An answer without an ID is retried; the idempotency key stops a second copy.
-            200, 201, 202 -> decodeOrNull(UploadBody.serializer(), body)
+        val status = response.code
+        return when (status) {
+            // Any 2xx with an ID is taken as stored: safer than sending it again. One without an
+            // ID is retried; the idempotency key stops a second copy.
+            in 200..299 -> decodeOrNull(UploadBody.serializer(), body)
                 ?.let { b -> b.id?.let { UploadResult.Accepted(it, b.replay) } }
-                ?: UploadResult.Transient(httpCode = response.code)
-            400, 413 -> UploadResult.Rejected(safeCode(decodeOrNull(ErrorBody.serializer(), body)?.code))
+                ?: UploadResult.Transient(httpCode = status)
             401, 403 -> UploadResult.AuthFailed
+            // No upload endpoint here: the server URL points somewhere else.
+            404, 405 -> UploadResult.WrongUrl(status)
             429 -> UploadResult.RateLimited(retryAfterSeconds(response.header("Retry-After")))
+            // 400, 413 and any other 4xx: this file, as it is, won't be taken.
+            in 400..499 -> UploadResult.Rejected(
+                safeCode(decodeOrNull(ErrorBody.serializer(), body)?.code) ?: "http_$status",
+            )
             507 -> UploadResult.QuotaFull
-            else -> UploadResult.Transient(httpCode = response.code)
+            else -> UploadResult.Transient(httpCode = status)
         }
     }
 

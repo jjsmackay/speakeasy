@@ -13,7 +13,9 @@ import io.github.jjsmackay.speakeasy.speakr.SpeakrClient
 import io.github.jjsmackay.speakeasy.sync.FakeSource
 import io.github.jjsmackay.speakeasy.sync.FakeStore
 import io.github.jjsmackay.speakeasy.sync.NOW_MILLIS
+import io.github.jjsmackay.speakeasy.sync.RunCounts
 import io.github.jjsmackay.speakeasy.sync.RunTrigger
+import io.github.jjsmackay.speakeasy.sync.StopReason
 import io.github.jjsmackay.speakeasy.sync.SyncEngine
 import io.github.jjsmackay.speakeasy.sync.Uploader
 import io.github.jjsmackay.speakeasy.sync.recording
@@ -93,5 +95,14 @@ class HomeSafetyTest {
         assertTrue(text, text.contains("HTTP 500"))
         assertFalse(text, text.contains(token))
         assertFalse(text, text.contains("not allowed"))
+    }
+
+    @Test
+    fun wrongUrlStopIsShownAsAServerUrlProblem() {
+        val run = RunSummary(NOW_MILLIS, RunTrigger.MANUAL, RunCounts(), StopReason.WRONG_URL)
+        compose.setContent { HomeContent(HomeUiState(loaded = true, lastRun = run), {}, {}, {}, {}, {}) }
+        val text = screenText()
+        assertTrue(text, text.contains("server URL"))
+        assertTrue(text, text.contains("won't retry"))
     }
 }

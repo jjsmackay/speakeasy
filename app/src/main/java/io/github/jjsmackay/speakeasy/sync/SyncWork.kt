@@ -135,7 +135,7 @@ class SyncDeps(val engine: SyncEngine, val scheduler: SyncScheduler) {
 /**
  * Runs the engine once and turns its stop reason into what WorkManager should do next: back off
  * and retry for transient trouble and a full quota, wait out `Retry-After` for a rate limit, and
- * stop for a rejected token until the user acts.
+ * stop for a rejected token or a wrong server URL until the user acts.
  */
 class SyncWorker(
     context: Context,
@@ -162,7 +162,7 @@ class SyncWorker(
             StopReason.UNREACHABLE, StopReason.SERVER_ERROR, StopReason.QUOTA_FULL, StopReason.FAILED,
             StopReason.INTERRUPTED,
             -> Result.retry()
-            StopReason.AUTH_FAILED -> {
+            StopReason.AUTH_FAILED, StopReason.WRONG_URL -> {
                 // Nothing may retry until settings are saved, so drop queued follow-ups too.
                 deps.scheduler.cancelPending(current = id)
                 Result.failure()

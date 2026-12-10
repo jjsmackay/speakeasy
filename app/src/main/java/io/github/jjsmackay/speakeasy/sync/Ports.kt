@@ -84,6 +84,9 @@ enum class StopReason {
     NOT_CONFIGURED,
     NO_BACKLOG_CHOICE,
     AUTH_FAILED,
+
+    /** 404 or 405 on upload: the server URL is wrong. Like [AUTH_FAILED], waits for settings. */
+    WRONG_URL,
     RATE_LIMITED,
     QUOTA_FULL,
     SERVER_ERROR,

@@ -250,6 +250,11 @@ class SyncEngineTest {
     }
 
     @Test
+    fun wrongUrlStopsTheRun() {
+        assertStops(UploadResult.WrongUrl(404), StopReason.WRONG_URL)
+    }
+
+    @Test
     fun storageFullStopsTheRun() {
         assertStops(UploadResult.QuotaFull, StopReason.QUOTA_FULL)
     }

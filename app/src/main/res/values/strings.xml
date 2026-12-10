@@ -30,6 +30,7 @@
     <string name="stop_not_configured">Stopped: Speakr isn\'t set up.</string>
     <string name="stop_no_backlog_choice">Waiting for your answer about the recordings already on this phone.</string>
     <string name="stop_auth_failed">Stopped: Speakr rejected the token. Check it in Settings. Speakeasy won\'t retry until then.</string>
+    <string name="stop_wrong_url">Stopped: the server URL doesn\'t lead to Speakr\'s upload API. Check it in Settings. Speakeasy won\'t retry until then.</string>
     <string name="stop_rate_limited">Paused: Speakr asked Speakeasy to slow down. It will try again shortly.</string>
     <string name="stop_quota_full">Stopped: Speakr\'s storage quota is full. Speakeasy will try again later.</string>
     <string name="stop_server_error">Stopped: Speakr had a server error. Speakeasy will try again later.</string>

@@ -205,6 +205,7 @@ private fun StopReason.message(): Int = when (this) {
     StopReason.NOT_CONFIGURED -> R.string.stop_not_configured
     StopReason.NO_BACKLOG_CHOICE -> R.string.stop_no_backlog_choice
     StopReason.AUTH_FAILED -> R.string.stop_auth_failed
+    StopReason.WRONG_URL -> R.string.stop_wrong_url
     StopReason.RATE_LIMITED -> R.string.stop_rate_limited
     StopReason.QUOTA_FULL -> R.string.stop_quota_full
     StopReason.SERVER_ERROR -> R.string.stop_server_error

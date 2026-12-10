@@ -134,6 +134,14 @@ class SyncWorkerTest {
     }
 
     @Test
+    fun wrongUrlStopsWithoutRetry() = runBlocking {
+        scheduler.scheduleSettle()
+        source.files += recording("a.m4a")
+        assertEquals(ListenableWorker.Result.failure(), runSync(deps(failing(UploadResult.WrongUrl(404)))))
+        assertEquals(WorkInfo.State.CANCELLED, unique(SyncWorkNames.SETTLE).single().state)
+    }
+
+    @Test
     fun authFailureCancelsQueuedFollowUps() = runBlocking {
         scheduler.scheduleSettle()
         scheduler.scheduleAfter(120)

@@ -127,6 +127,7 @@ class SyncEngine(
                 // Deleted or unreadable since it was hashed: stays unhandled, tried next run.
                 UploadResult.SourceUnreadable -> continue
                 UploadResult.AuthFailed -> return Outcome(counts, StopReason.AUTH_FAILED)
+                is UploadResult.WrongUrl -> return Outcome(counts, StopReason.WRONG_URL)
                 is UploadResult.RateLimited ->
                     return Outcome(counts, StopReason.RATE_LIMITED, result.retryAfterSeconds)
                 UploadResult.QuotaFull -> return Outcome(counts, StopReason.QUOTA_FULL)
