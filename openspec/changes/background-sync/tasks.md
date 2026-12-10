@@ -2,13 +2,13 @@
 
 ## 1. Scheduler
 
-- [ ] 1.1 Add `SyncScheduler.arm()` enqueuing `sync-on-audio` (content-URI trigger on the audio collection with descendants, 5 s update delay, 60 s max delay, `REPLACE`) and `sync-periodic` (1 hour, 15-minute flex, `UPDATE`), both with the network constraint from settings; verify with work-testing under Robolectric that both are enqueued with the right constraints for each Wi-Fi-only value
+- [x] 1.1 Add `SyncScheduler.arm()` enqueuing `sync-on-audio` (content-URI trigger on the audio collection with descendants, 5 s update delay, 60 s max delay, `REPLACE`) and `sync-periodic` (1 hour, 15-minute flex, `UPDATE`), both with the network constraint from settings; verify with work-testing under Robolectric that both are enqueued with the right constraints for each Wi-Fi-only value
 - [ ] 1.2 Add an `Application` subclass that calls `arm()` on start, register it in the manifest, and call `arm()` after settings are saved; verify with a test that saving settings re-arms with the new constraint
 
 ## 2. Workers
 
-- [ ] 2.1 Add the content-triggered worker: run the engine with trigger `NEW_AUDIO` and re-arm `sync-on-audio` in `finally` on every exit path; verify with work-testing that it re-arms after success, a transient stop and a thrown exception
-- [ ] 2.2 Run the periodic worker through the engine with trigger `PERIODIC`; verify with a work-testing run that the recorded run carries `PERIODIC`
+- [x] 2.1 Add the content-triggered worker: run the engine with trigger `NEW_AUDIO` and re-arm `sync-on-audio` in `finally` on every exit path; verify with work-testing that it re-arms after success, a transient stop and a thrown exception
+- [x] 2.2 Run the periodic worker through the engine with trigger `PERIODIC`; verify with a work-testing run that the recorded run carries `PERIODIC`
 
 ## 3. Readiness and status
 
