@@ -1,21 +1,29 @@
 package io.github.jjsmackay.speakeasy
 
 import android.content.ContentResolver
+import android.database.ContentObserver
+import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 /**
- * Lists MediaStore.Audio rows under Recordings/. Call [start] when the screen becomes visible and
- * [stop] when it stops. All calls must come from the main thread; [scope] should run there too.
+ * Lists MediaStore.Audio rows under Recordings/ and watches the audio collection for changes,
+ * logging each notification and re-querying once they settle. Call [start] when the screen
+ * becomes visible and [stop] when it stops. All calls must come from the main thread; [scope]
+ * should run there too.
  */
 class RecordingsMonitor(
     private val resolver: ContentResolver,
@@ -26,15 +34,57 @@ class RecordingsMonitor(
     /** The latest listing, newest first, or null before the first query finishes. */
     val rows: StateFlow<List<RecordingRow>?> = _rows.asStateFlow()
 
+    private val log = ChangeEventLog()
+    private val _events = MutableStateFlow<List<ChangeEvent>>(emptyList())
+
+    /** Change notifications received while started, newest first, capped at 50. */
+    val events: StateFlow<List<ChangeEvent>> = _events.asStateFlow()
+
     private var queryJob: Job? = null
+    private var debounceJob: Job? = null
+    private var observing = false
+
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        // API 30+ overload: carries the row URIs and the insert/update/delete flags.
+        override fun onChange(selfChange: Boolean, uris: Collection<Uri>, flags: Int) {
+            val time = formatLocalTime(Instant.now())
+            val described = describeChangeFlags(flags)
+            if (uris.isEmpty()) {
+                _events.value = log.add(ChangeEvent(time, "(no uri)", described))
+            }
+            for (uri in uris) {
+                _events.value = log.add(ChangeEvent(time, uri.toString(), described))
+            }
+            scheduleRefresh()
+        }
+    }
 
     fun start() {
+        if (!observing) {
+            resolver.registerContentObserver(Media.EXTERNAL_CONTENT_URI, true, observer)
+            observing = true
+        }
         refreshNow()
     }
 
     fun stop() {
+        if (observing) {
+            resolver.unregisterContentObserver(observer)
+            observing = false
+        }
+        debounceJob?.cancel()
+        debounceJob = null
         queryJob?.cancel()
         queryJob = null
+    }
+
+    /** A finishing recording can fire a burst of updates; only the settled state matters. */
+    private fun scheduleRefresh() {
+        debounceJob?.cancel()
+        debounceJob = scope.launch {
+            delay(DEBOUNCE_MS)
+            refreshNow()
+        }
     }
 
     private fun refreshNow() {
@@ -79,6 +129,8 @@ class RecordingsMonitor(
     }
 
     private companion object {
+        const val DEBOUNCE_MS = 500L
+
         val COLLECTION = Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
 
         val PROJECTION = arrayOf(
