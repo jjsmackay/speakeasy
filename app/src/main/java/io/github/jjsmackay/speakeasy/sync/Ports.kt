@@ -83,6 +83,13 @@ enum class RunTrigger {
 
     /** The hourly fallback. */
     PERIODIC,
+    ;
+
+    /**
+     * True for runs nobody asked for just now. These are held after a rejected token or wrong URL
+     * until settings are saved again; a run the user starts goes ahead.
+     */
+    val automatic: Boolean get() = this == SETTLE || this == RATE_LIMIT || this == NEW_AUDIO || this == PERIODIC
 }
 
 /** Why a run ended early. A run with no stop reason went through every candidate. */
@@ -113,6 +120,9 @@ data class RunCounts(
     val waiting: Int = 0,
 )
 
+/** When a run finished and why it stopped, if it stopped early. */
+data class FinishedRun(val finishedAtMillis: Long, val stop: StopReason?)
+
 /** Handled-file state and run history. */
 interface SyncStore {
     suspend fun isHandled(key: RecordingKey): Boolean
@@ -127,6 +137,9 @@ interface SyncStore {
     suspend fun startRun(trigger: RunTrigger, startedAtMillis: Long): Long
 
     suspend fun finishRun(id: Long, finishedAtMillis: Long, counts: RunCounts, stop: StopReason?)
+
+    /** The most recently finished run, or null if none has finished. */
+    suspend fun lastFinishedRun(): FinishedRun?
 }
 
 /** What a run uploads and with which settings. Holds no token. */

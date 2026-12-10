@@ -141,6 +141,7 @@ class SyncDeps(val engine: SyncEngine, val scheduler: SyncScheduler) {
                 source = MediaStoreRecordingSource(app.contentResolver),
                 store = RoomSyncStore(SyncDatabase.get(app).dao()),
                 sessions = SettingsSessionProvider(settings),
+                settingsSavedAt = settings::savedAtMillis,
             )
             val scheduler = SyncScheduler(WorkManager.getInstance(app)) { settings.settings.first().wifiOnly }
             return SyncDeps(engine, scheduler)

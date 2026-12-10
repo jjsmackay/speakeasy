@@ -18,13 +18,20 @@ val SyncLock = Mutex()
 /** A file modified more recently than this may still be being written. */
 const val SETTLE_MILLIS = 20_000L
 
-/** How a run ended. [retryAfterSeconds] is set only when [stop] is [StopReason.RATE_LIMITED]. */
+/**
+ * How a run ended. [retryAfterSeconds] is set only when [stop] is [StopReason.RATE_LIMITED]. A
+ * [held] run did nothing and recorded no run, so [runId] is [NO_RUN].
+ */
 data class RunResult(
     val runId: Long,
     val counts: RunCounts,
     val stop: StopReason?,
     val retryAfterSeconds: Long? = null,
+    val held: Boolean = false,
 )
+
+/** The [RunResult.runId] of a run that was held and never recorded. */
+const val NO_RUN = 0L
 
 /**
  * Applies the upload rules ported from the Termux prototype. Holds no Android types: the source,
@@ -34,6 +41,8 @@ class SyncEngine(
     private val source: RecordingSource,
     private val store: SyncStore,
     private val sessions: SessionProvider,
+    /** When the user last saved the server or token, or null if never. */
+    private val settingsSavedAt: suspend () -> Long? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     private val lock: Mutex = SyncLock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -42,8 +51,13 @@ class SyncEngine(
      * Runs once and records the run. However it ends, the run row is finished with a stop reason:
      * [StopReason.INTERRUPTED] if the run is cancelled (rethrown), [StopReason.FAILED] if anything
      * else throws (returned, so the worker backs off and retries).
+     *
+     * An [automatic][RunTrigger.automatic] run after a rejected token or wrong URL does nothing,
+     * and records nothing, until settings are saved again. Not recording it keeps the stop on Home
+     * and keeps the hold in place.
      */
     suspend fun run(trigger: RunTrigger): RunResult = lock.withLock {
+        if (trigger.automatic && heldForSettings()) return@withLock RunResult(NO_RUN, RunCounts(), null, held = true)
         val runId = store.startRun(trigger, clock())
         val progress = Progress()
         val outcome = try {
@@ -71,6 +85,14 @@ class SyncEngine(
             if (skip(candidate)) skipped++
         }
         skipped
+    }
+
+    /** True if the last run stopped on something only a settings save can fix, and none came since. */
+    private suspend fun heldForSettings(): Boolean {
+        val last = store.lastFinishedRun() ?: return false
+        if (last.stop != StopReason.AUTH_FAILED && last.stop != StopReason.WRONG_URL) return false
+        val saved = settingsSavedAt() ?: return true
+        return saved < last.finishedAtMillis
     }
 
     private class Outcome(val counts: RunCounts, val stop: StopReason?, val retryAfterSeconds: Long? = null)

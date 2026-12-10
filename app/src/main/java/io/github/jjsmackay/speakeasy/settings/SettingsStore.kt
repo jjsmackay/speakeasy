@@ -51,6 +51,7 @@ class SettingsStore(
     private val dataStore: DataStore<Preferences>,
     private val cipher: TokenCipher,
     private val cryptoDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
         if (e is IOException) emit(emptyPreferences()) else throw e
@@ -78,6 +79,9 @@ class SettingsStore(
         return withContext(cryptoDispatcher) { cipher.decryptOrNull(stored) }
     }
 
+    /** When the server or token was last saved, or null if never. Lifts a hold after a rejected token. */
+    suspend fun savedAtMillis(): Long? = preferences.first()[SAVED_AT]
+
     /**
      * Stores [url]. If it names a different server (scheme, host or port) from the stored URL, the
      * stored token is removed in the same edit, so it is never sent to the new server. Returns true
@@ -93,6 +97,7 @@ class SettingsStore(
                 removed = true
             }
             it[URL] = url
+            it[SAVED_AT] = clock()
         }
         return removed
     }
@@ -102,6 +107,7 @@ class SettingsStore(
         dataStore.edit {
             it[TOKEN_CIPHERTEXT] = encrypted.ciphertext.toBase64()
             it[TOKEN_IV] = encrypted.iv.toBase64()
+            it[SAVED_AT] = clock()
         }
     }
 
@@ -171,6 +177,7 @@ class SettingsStore(
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val BACKLOG_CHOICE = stringPreferencesKey("backlog_choice")
         val BACKLOG_CUTOFF = longPreferencesKey("backlog_cutoff")
+        val SAVED_AT = longPreferencesKey("saved_at")
         const val CHOICE_UPLOAD = "UPLOAD"
         const val CHOICE_SKIP = "SKIP"
 

@@ -12,6 +12,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import io.github.jjsmackay.speakeasy.sync.FinishedRun
 import io.github.jjsmackay.speakeasy.sync.RecordingKey
 import io.github.jjsmackay.speakeasy.sync.RecordingState
 import io.github.jjsmackay.speakeasy.sync.RunCounts
@@ -101,6 +102,9 @@ interface SyncDao {
 
     @Query("SELECT * FROM run WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1")
     fun lastFinishedRun(): Flow<RunEntity?>
+
+    @Query("SELECT * FROM run WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1")
+    suspend fun lastFinishedRunNow(): RunEntity?
 }
 
 @Database(entities = [RecordingEntity::class, RunEntity::class], version = 1, exportSchema = true)
@@ -157,4 +161,7 @@ class RoomSyncStore(private val dao: SyncDao) : SyncStore {
             stop,
         )
     }
+
+    override suspend fun lastFinishedRun(): FinishedRun? =
+        dao.lastFinishedRunNow()?.let { FinishedRun(checkNotNull(it.finishedAtMillis), it.stopReason) }
 }

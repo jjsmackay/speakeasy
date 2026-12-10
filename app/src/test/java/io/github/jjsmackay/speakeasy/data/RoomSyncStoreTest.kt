@@ -3,6 +3,7 @@ package io.github.jjsmackay.speakeasy.data
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.jjsmackay.speakeasy.sync.FinishedRun
 import io.github.jjsmackay.speakeasy.sync.RecordingKey
 import io.github.jjsmackay.speakeasy.sync.RecordingState
 import io.github.jjsmackay.speakeasy.sync.RunCounts
@@ -131,5 +132,16 @@ class RoomSyncStoreTest {
         assertEquals(4_000L, last.finishedAtMillis)
         assertEquals(RunCounts(uploaded = 1), last.counts)
         assertEquals(StopReason.QUOTA_FULL, last.stopReason)
+    }
+
+    @Test
+    fun lastFinishedRunForTheHoldCheck() = runBlocking {
+        assertNull(store.lastFinishedRun())
+        val auth = store.startRun(RunTrigger.NEW_AUDIO, 1_000)
+        store.finishRun(auth, 2_000, RunCounts(), StopReason.AUTH_FAILED)
+        store.startRun(RunTrigger.PERIODIC, 3_000)
+
+        assertEquals(FinishedRun(2_000, StopReason.AUTH_FAILED), store.lastFinishedRun())
+        assertEquals(RunTrigger.NEW_AUDIO, db.dao().lastFinishedRun().first()!!.trigger)
     }
 }
