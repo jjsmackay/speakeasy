@@ -8,7 +8,7 @@
 
 ## 2. Engine
 
-- [ ] 2.1 Define `RecordingSource`, `SyncStore` and `Uploader` interfaces and the `SyncEngine` with candidate filtering, handled-key skip, 20-second settle, SHA-256 dedupe and per-response handling; verify with JVM tests using fakes, one per scenario in `specs/recording-upload/spec.md` from "Candidate recordings" through "Run-stopping failures"
+- [x] 2.1 Define `RecordingSource`, `SyncStore` and `Uploader` interfaces and the `SyncEngine` with candidate filtering, handled-key skip, 20-second settle, SHA-256 dedupe and per-response handling; verify with JVM tests using fakes, one per scenario in `specs/recording-upload/spec.md` from "Candidate recordings" through "Run-stopping failures"
 - [ ] 2.2 Add the process-wide `Mutex` around `run`; verify with a JVM test that two concurrent `run` calls never upload the same candidate twice
 
 ## 3. Android adapters
