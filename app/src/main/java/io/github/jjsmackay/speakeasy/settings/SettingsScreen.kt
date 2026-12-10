@@ -78,7 +78,8 @@ fun SettingsScreen(
             onValueChange = viewModel::onTokenChange,
             label = { Text(stringResource(R.string.settings_token_label)) },
             supportingText = { Text(stringResource(tokenSupportingText(state))) },
-            isError = state.tokenSaveFailed || state.tokenState == TokenState.UNREADABLE,
+            isError = state.tokenSaveFailed || state.tokenClearedForNewServer ||
+                state.tokenState == TokenState.UNREADABLE,
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -155,6 +156,7 @@ private fun UrlError.message(): Int = when (this) {
 
 private fun tokenSupportingText(state: SettingsUiState): Int = when {
     state.tokenSaveFailed -> R.string.settings_token_save_failed
+    state.tokenClearedForNewServer -> R.string.settings_token_cleared_new_server
     state.tokenState == TokenState.SET -> R.string.settings_token_set
     state.tokenState == TokenState.UNREADABLE -> R.string.settings_token_unreadable
     else -> R.string.settings_token_not_set

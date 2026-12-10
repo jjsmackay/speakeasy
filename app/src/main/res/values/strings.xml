@@ -32,6 +32,7 @@
     <string name="settings_token_set">Token set. Enter a new one to replace it.</string>
     <string name="settings_token_not_set">Token not set.</string>
     <string name="settings_token_unreadable">Token not set: the saved token can no longer be read. Enter it again.</string>
+    <string name="settings_token_cleared_new_server">The server changed, so the saved token was removed. Enter the token for this server.</string>
     <string name="settings_token_save_failed">The token couldn\'t be stored securely. Try again.</string>
     <string name="settings_token_scope_hint">Create a token in Speakr with only the upload and read scopes.</string>
     <string name="settings_save">Save</string>

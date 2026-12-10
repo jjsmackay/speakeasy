@@ -4,6 +4,8 @@ import io.github.jjsmackay.speakeasy.settings.ServerUrlCheck.Invalid
 import io.github.jjsmackay.speakeasy.settings.ServerUrlCheck.NotHttps
 import io.github.jjsmackay.speakeasy.settings.ServerUrlCheck.Valid
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ServerUrlTest {
@@ -55,5 +57,14 @@ class ServerUrlTest {
         assertEquals(Invalid, checkServerUrl("https://alex:secret@speakr.example.com"))
         assertEquals(Invalid, checkServerUrl("https://speakr.example.com/?a=b"))
         assertEquals(Invalid, checkServerUrl("https://speakr.example.com/#top"))
+    }
+
+    @Test
+    fun sameServerComparesSchemeHostAndPort() {
+        assertTrue(sameServer("https://speakr.example.com", "https://speakr.example.com/speakr"))
+        assertTrue(sameServer("https://speakr.example.com", "https://SPEAKR.example.com:443"))
+        assertFalse(sameServer("https://speakr.example.com", "https://other.example.com"))
+        assertFalse(sameServer("https://speakr.example.com", "https://speakr.example.com:8443"))
+        assertFalse(sameServer("https://speakr.example.com", "http://speakr.example.com"))
     }
 }

@@ -34,11 +34,26 @@ The app SHALL store the API token only in encrypted form, with the key held in t
 - **THEN** the app treats the token as not set and asks the user to enter it again
 
 ### Requirement: Token use
-The app SHALL send the token only in an `Authorization: Bearer` header, and only to the configured server URL.
+The app SHALL send the token only in an `Authorization: Bearer` header, and only to the configured server URL. When the user saves a URL whose scheme, host or port differs from the stored one, the app SHALL remove the stored token unless a new token is entered in the same save.
 
 #### Scenario: Request to Speakr
 - **WHEN** the app makes any request to Speakr
 - **THEN** the token is in the `Authorization` header and nowhere in the URL or body
+
+#### Scenario: Host changed
+- **GIVEN** a token is saved for `https://speakr.example.com`
+- **WHEN** the user saves `https://other.example.com` without entering a new token
+- **THEN** the stored token is removed, no request carries it to the new server, and the screen says the token must be entered again
+
+#### Scenario: Host changed with a new token
+- **GIVEN** a token is saved for `https://speakr.example.com`
+- **WHEN** the user saves `https://other.example.com` and enters a new token in the same save
+- **THEN** the new token is stored and the connection check uses it
+
+#### Scenario: Path changed on the same server
+- **GIVEN** a token is saved for `https://speakr.example.com`
+- **WHEN** the user saves `https://speakr.example.com/speakr`
+- **THEN** the stored token is kept
 
 ### Requirement: Connection check
 The app SHALL check the saved URL and token with `GET /api/v1/tokens/current` when the user asks and after saving, and SHALL report one of: connected with the needed scopes, missing scopes (naming them), token rejected, or server unreachable.

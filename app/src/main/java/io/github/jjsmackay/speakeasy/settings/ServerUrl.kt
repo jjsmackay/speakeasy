@@ -24,3 +24,13 @@ fun checkServerUrl(input: String): ServerUrlCheck {
     if (hasExtras) return ServerUrlCheck.Invalid
     return ServerUrlCheck.Valid(parsed.toString().trimEnd('/'))
 }
+
+/**
+ * True if [a] and [b] name the same server: scheme, host and port match. A different path prefix
+ * on the same server counts as the same server.
+ */
+fun sameServer(a: String, b: String): Boolean {
+    val x = a.toHttpUrlOrNull() ?: return false
+    val y = b.toHttpUrlOrNull() ?: return false
+    return x.scheme == y.scheme && x.host == y.host && x.port == y.port
+}

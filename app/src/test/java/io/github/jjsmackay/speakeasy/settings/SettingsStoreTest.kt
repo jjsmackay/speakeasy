@@ -138,4 +138,32 @@ class SettingsStoreTest {
         assertTrue(dataStore.data.first().asMap().isEmpty())
         assertFalse(file.readBytes().decodeToString().contains(stored))
     }
+
+    @Test
+    fun aNewServerRemovesTheToken() = runBlocking {
+        store.setUrl("https://speakr.example.com")
+        store.setToken("made-up-token")
+
+        assertTrue(store.setUrl("https://other.example.com"))
+
+        assertEquals(TokenState.NOT_SET, store.settings.first().tokenState)
+        assertNull(store.token())
+        assertEquals("https://other.example.com", store.settings.first().url)
+    }
+
+    @Test
+    fun aNewPortRemovesTheToken() = runBlocking {
+        store.setUrl("https://speakr.example.com")
+        store.setToken("made-up-token")
+        assertTrue(store.setUrl("https://speakr.example.com:8443"))
+        assertNull(store.token())
+    }
+
+    @Test
+    fun aNewPathOnTheSameServerKeepsTheToken() = runBlocking {
+        store.setUrl("https://speakr.example.com")
+        store.setToken("made-up-token")
+        assertFalse(store.setUrl("https://speakr.example.com/speakr"))
+        assertEquals("made-up-token", store.token())
+    }
 }

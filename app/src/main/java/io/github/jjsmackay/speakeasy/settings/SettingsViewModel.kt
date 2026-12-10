@@ -69,6 +69,8 @@ data class SettingsUiState(
     val savedUrl: String? = null,
     val tokenState: TokenState = TokenState.NOT_SET,
     val tokenSaveFailed: Boolean = false,
+    /** The server changed, so the saved token was removed and must be entered again. */
+    val tokenClearedForNewServer: Boolean = false,
     val status: ConnectionStatus = ConnectionStatus.NotConfigured,
     val tags: Choices = Choices.None,
     val folders: Choices = Choices.None,
@@ -131,8 +133,13 @@ class SettingsViewModel(
         }
         val token = _tokenInput.value.trim()
         viewModelScope.launch {
-            store.setUrl(url)
-            _state.update { it.copy(urlInput = url) }
+            val tokenRemoved = store.setUrl(url)
+            _state.update {
+                it.copy(
+                    urlInput = url,
+                    tokenClearedForNewServer = (tokenRemoved || it.tokenClearedForNewServer) && token.isEmpty(),
+                )
+            }
             if (token.isNotEmpty()) {
                 try {
                     store.setToken(token)

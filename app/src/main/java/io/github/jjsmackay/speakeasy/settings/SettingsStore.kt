@@ -63,8 +63,23 @@ class SettingsStore(
     /** The plaintext token, or null if none is stored or it no longer decrypts. */
     suspend fun token(): String? = preferences.first().encryptedToken()?.let(cipher::decryptOrNull)
 
-    suspend fun setUrl(url: String) {
-        dataStore.edit { it[URL] = url }
+    /**
+     * Stores [url]. If it names a different server (scheme, host or port) from the stored URL, the
+     * stored token is removed in the same edit, so it is never sent to the new server. Returns true
+     * if a token was removed.
+     */
+    suspend fun setUrl(url: String): Boolean {
+        var removed = false
+        dataStore.edit {
+            val previous = it[URL]
+            if (previous != null && !sameServer(previous, url) && it.contains(TOKEN_CIPHERTEXT)) {
+                it.remove(TOKEN_CIPHERTEXT)
+                it.remove(TOKEN_IV)
+                removed = true
+            }
+            it[URL] = url
+        }
+        return removed
     }
 
     suspend fun setToken(plaintext: String) {
