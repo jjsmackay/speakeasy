@@ -21,7 +21,7 @@ Dev box: `JAVA_HOME=~/.local/opt/jdk-21`, SDK at `~/.local/opt/android-sdk` (in 
 ## Facts the design rests on
 
 - Pixel Recorder 4.2+ (Android 12+) has "Access recordings in other apps", on by default. It copies each recording as `.m4a` to `/storage/emulated/0/Recordings/`. Deleting in Recorder leaves the copy. No transcript or metadata is copied.
-- Unverified: that every new recording is copied promptly, and that the copies are indexed in `MediaStore.Audio`. The WorkManager content-URI trigger depends on the second. Check on a device before building on it.
+- Checked on a Pixel 8 Pro on 2026-12-10 (`mediastore-check` build): a new Recorder copy is indexed in `MediaStore.Audio` (`content://media/external/audio/media/<id>`, `Recordings/`, `audio/mp4`, not pending) within seconds of stopping. The audio collection observer gets one insert, then two updates in the same second. `OWNER_PACKAGE_NAME` reads as null for Recorder's rows. Copies of older recordings all carry the date they were bulk-copied as `DATE_ADDED`, so don't use it as the recording date. One recording seen, so "every recording, promptly" is likely but not proven; the periodic fallback covers misses.
 
 ## Speakr upload API
 

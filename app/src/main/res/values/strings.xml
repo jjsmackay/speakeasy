@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Speakeasy</string>
+
+    <string name="permission_title">Audio access needed</string>
+    <string name="permission_explanation">Speakeasy can\'t list recordings until it has permission to read audio files. If the prompt no longer appears, grant it from the app\'s settings.</string>
+    <string name="permission_ask_again">Ask again</string>
+    <string name="permission_open_settings">Open settings</string>
+
+    <string name="diagnostic_recordings_title">Audio under Recordings/</string>
+    <string name="diagnostic_loading">Querying the media index…</string>
+    <string name="diagnostic_no_recordings">No recordings found under Recordings/.</string>
+    <string name="diagnostic_events_title">Change events (newest first)</string>
+    <string name="diagnostic_no_events">No change events yet. Make a recording with this screen open.</string>
+    <string name="diagnostic_event">%1$s  %2$s  %3$s</string>
+    <string name="field_size">Size: %1$s bytes</string>
+    <string name="field_mime">MIME type: %1$s</string>
+    <string name="field_added">Added: %1$s</string>
+    <string name="field_modified">Modified: %1$s</string>
+    <string name="field_path">Path: %1$s</string>
+    <string name="field_pending">Pending: %1$s</string>
+    <string name="field_owner">Owner: %1$s</string>
 </resources>
