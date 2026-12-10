@@ -13,7 +13,7 @@
 
 ## 3. Screen
 
-- [ ] 3.1 Replace the placeholder in `MainActivity` with the diagnostic screen: permission gate, then the listing (or the "no recordings under `Recordings/`" message), then the event log; start and stop the monitor with `LifecycleStartEffect`; verify `./gradlew lint testDebugUnitTest assembleDebug` passes
+- [x] 3.1 Replace the placeholder in `MainActivity` with the diagnostic screen: permission gate, then the listing (or the "no recordings under `Recordings/`" message), then the event log; start and stop the monitor with `LifecycleStartEffect`; verify `./gradlew lint testDebugUnitTest assembleDebug` passes
 
 ## Workflow follow-up
 
