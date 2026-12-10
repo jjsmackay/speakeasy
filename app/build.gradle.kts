@@ -77,3 +77,8 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
 }
+
+ksp {
+    // Room writes each schema version here, so migrations can be checked against it.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
