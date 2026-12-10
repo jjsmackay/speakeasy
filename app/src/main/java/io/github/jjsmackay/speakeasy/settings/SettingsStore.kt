@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.jjsmackay.speakeasy.sync.Backlog
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,8 @@ data class SpeakrSettings(
     val tagId: Long? = null,
     val folderId: Long? = null,
     val wifiOnly: Boolean = false,
+    /** The first-run answer about recordings already on the phone. */
+    val backlog: Backlog = Backlog.Unchosen,
 )
 
 /**
@@ -65,6 +68,7 @@ class SettingsStore(
             tagId = p[TAG_ID],
             folderId = p[FOLDER_ID],
             wifiOnly = p[WIFI_ONLY] ?: false,
+            backlog = p.backlog(),
         )
     }.flowOn(cryptoDispatcher)
 
@@ -113,9 +117,38 @@ class SettingsStore(
         dataStore.edit { it[WIFI_ONLY] = enabled }
     }
 
-    /** Removes every stored setting, the token ciphertext included. */
+    /**
+     * Records the first-run answer: upload the recordings already on the phone, or skip them.
+     * Recordings added at or before [nowSeconds] count as already there.
+     */
+    suspend fun chooseBacklog(upload: Boolean, nowSeconds: Long) {
+        dataStore.edit {
+            it[BACKLOG_CHOICE] = if (upload) CHOICE_UPLOAD else CHOICE_SKIP
+            it[BACKLOG_CUTOFF] = nowSeconds
+        }
+    }
+
+    /**
+     * Removes every connection setting, the token ciphertext included. Keeps the backlog choice,
+     * so pointing at a fresh server doesn't upload old recordings again.
+     */
     suspend fun clear() {
-        dataStore.edit { it.clear() }
+        dataStore.edit { p ->
+            val choice = p[BACKLOG_CHOICE]
+            val cutoff = p[BACKLOG_CUTOFF]
+            p.clear()
+            choice?.let { p[BACKLOG_CHOICE] = it }
+            cutoff?.let { p[BACKLOG_CUTOFF] = it }
+        }
+    }
+
+    private fun Preferences.backlog(): Backlog {
+        val cutoff = this[BACKLOG_CUTOFF] ?: return Backlog.Unchosen
+        return when (this[BACKLOG_CHOICE]) {
+            CHOICE_UPLOAD -> Backlog.UploadExisting(cutoff)
+            CHOICE_SKIP -> Backlog.SkipExisting(cutoff)
+            else -> Backlog.Unchosen
+        }
     }
 
     private fun Preferences.encryptedToken(): EncryptedToken? {
@@ -136,6 +169,10 @@ class SettingsStore(
         val TAG_ID = longPreferencesKey("tag_id")
         val FOLDER_ID = longPreferencesKey("folder_id")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
+        val BACKLOG_CHOICE = stringPreferencesKey("backlog_choice")
+        val BACKLOG_CUTOFF = longPreferencesKey("backlog_cutoff")
+        const val CHOICE_UPLOAD = "UPLOAD"
+        const val CHOICE_SKIP = "SKIP"
 
         fun ByteArray.toBase64(): String = Base64.encodeToString(this, Base64.NO_WRAP)
 

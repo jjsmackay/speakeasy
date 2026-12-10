@@ -51,7 +51,7 @@
     <string name="settings_wifi_only_detail">When on, uploads wait for an unmetered network.</string>
     <string name="settings_clear">Clear settings</string>
     <string name="settings_clear_title">Clear Speakr settings?</string>
-    <string name="settings_clear_body">This removes the server URL, token, tag, folder and Wi-Fi setting from this device.</string>
+    <string name="settings_clear_body">This removes the server URL, token, tag, folder and Wi-Fi setting from this device. Speakeasy still remembers which recordings it has handled and your answer about existing recordings, so a new server won\'t get the old ones.</string>
     <string name="settings_clear_confirm">Clear</string>
     <string name="settings_cancel">Cancel</string>
 
