@@ -13,7 +13,7 @@
 
 ## 3. Android adapters
 
-- [ ] 3.1 Implement `RecordingSource` on MediaStore, reusing the `mediastore-check` query with pending rows excluded and the `.m4a` filter, and streaming hashes from the content URI; verify with a Robolectric test against a shadowed content provider, or a JVM test of the filter if the shadow can't do it
+- [x] 3.1 Implement `RecordingSource` on MediaStore, reusing the `mediastore-check` query with pending rows excluded and the `.m4a` filter, and streaming hashes from the content URI; verify with a Robolectric test against a shadowed content provider, or a JVM test of the filter if the shadow can't do it
 - [ ] 3.2 Implement `SyncStore` on Room (`recording` and `run` tables, hash index); verify DAO behaviour with Robolectric in-memory database tests
 - [ ] 3.3 Add `upload()` to `SpeakrClient` with the multipart fields from the spec and the error mapping; verify with MockWebServer tests for the exact form fields (tag set and unset, folder set and unset), 202, 200 replay, 400, 413, 401, 403, 429 with `Retry-After`, 507, 500 and a dropped connection, and that no error result carries the raw body
 
