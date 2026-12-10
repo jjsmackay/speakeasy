@@ -19,7 +19,7 @@
 
 ## 4. Work scheduling
 
-- [ ] 4.1 Add `SyncWorker` with the result mapping, the `sync` unique work with `KEEP`, the expedited "Sync now" request, the 30-second `sync-settle` follow-up, the `Retry-After` follow-up, and the network constraint from settings; verify with work-testing under Robolectric for each stop reason and both network settings
+- [x] 4.1 Add `SyncWorker` with the result mapping, the `sync` unique work with `KEEP`, the expedited "Sync now" request, the 30-second `sync-settle` follow-up, the `Retry-After` follow-up, and the network constraint from settings; verify with work-testing under Robolectric for each stop reason and both network settings
 - [ ] 4.2 Add the backlog choice and `backlogCutoff` to `SettingsStore`, a skip worker that records current candidates as SKIPPED with hashes, and omit `file_last_modified` for candidates added at or before the cutoff; verify with JVM engine tests that nothing uploads before a choice, that backlog uploads lack `file_last_modified` and later ones carry it, and a worker test for skip
 
 ## 5. Home screen
