@@ -83,13 +83,17 @@ enum class RunTrigger {
 
     /** The hourly fallback. */
     PERIODIC,
+
+    /** An automatic retry of a new-audio run that stopped on transient trouble (`sync-backoff`). */
+    BACKOFF,
     ;
 
     /**
      * True for runs nobody asked for just now. These are held after a rejected token or wrong URL
      * until settings are saved again; a run the user starts goes ahead.
      */
-    val automatic: Boolean get() = this == SETTLE || this == RATE_LIMIT || this == NEW_AUDIO || this == PERIODIC
+    val automatic: Boolean get() = this == SETTLE || this == RATE_LIMIT || this == NEW_AUDIO || this == PERIODIC ||
+            this == BACKOFF
 }
 
 /** Why a run ended early. A run with no stop reason went through every candidate. */

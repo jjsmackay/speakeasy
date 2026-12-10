@@ -180,6 +180,7 @@ class HomeViewModelTest {
             RunTrigger.MANUAL to "started manually",
             RunTrigger.BACKLOG to "started to upload existing recordings",
             RunTrigger.RETRY to "started by a retry",
+            RunTrigger.BACKOFF to "started by an automatic retry",
             RunTrigger.NEW_AUDIO to "started by a new recording",
             RunTrigger.PERIODIC to "started by the hourly check",
             RunTrigger.SETTLE to "started automatically",

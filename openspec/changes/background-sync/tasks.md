@@ -13,7 +13,7 @@
 ## 3. Readiness and status
 
 - [x] 3.1 Extend the engine's readiness check so a run after an auth stop does nothing until settings are saved again; verify with JVM engine tests for each "Held until ready" scenario, including that no request reaches the fake uploader
-- [x] 3.2 Add `NEW_AUDIO` and `PERIODIC` to the trigger enum with Home strings; verify with a ViewModel test that the last-run line names each trigger, then `./gradlew lint testDebugUnitTest assembleDebug`
+- [x] 3.2 Add `NEW_AUDIO`, `PERIODIC` and `BACKOFF` to the trigger enum with Home strings; verify with a ViewModel test that the last-run line names each trigger, then `./gradlew lint testDebugUnitTest assembleDebug`
 
 ## Workflow follow-up
 

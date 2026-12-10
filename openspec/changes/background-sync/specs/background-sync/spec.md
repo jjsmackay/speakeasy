@@ -91,8 +91,12 @@ Automatic syncs (new audio, periodic, and the settle, rate-limit and backoff fol
 - **THEN** the sync runs, and if it gets past the stop the hold ends with it
 
 ### Requirement: Trigger named in status
-Each run SHALL record what started it as manual, new audio, periodic, settle follow-up, or retry, and the home screen's last-run line SHALL show it.
+Each run SHALL record what started it as manual, new audio, periodic, settle follow-up, or retry, and the home screen's last-run line SHALL show it. A retry the user asks for and an automatic retry after transient trouble SHALL be told apart.
 
 #### Scenario: Periodic run
 - **WHEN** the last run was started by the periodic fallback
 - **THEN** the home screen shows it was a periodic run
+
+#### Scenario: Automatic retry
+- **WHEN** the last run was the automatic retry of a new-audio run that could not reach Speakr
+- **THEN** the home screen shows it was started by an automatic retry, not by a new recording or by the user

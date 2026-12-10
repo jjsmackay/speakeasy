@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -206,6 +207,23 @@ class BackgroundSyncTest {
         val backoff = armed(SyncWorkNames.BACKOFF)
         assertEquals(60_000L, backoff.initialDelayMillis)
         assertTrue(SyncWorkNames.TRIGGER !in backoff.tags)
+    }
+
+    @Test
+    fun theBackoffRunIsRecordedAsAnAutomaticRetry() {
+        source.files += recording("a.m4a")
+        val uploader = FakeUploader(mutableListOf(UploadResult.Transient(unreachable = UnreachableReason.TIMED_OUT)))
+        workerDeps = deps(uploader)
+        runNewAudio(deps(uploader))
+        val backoff = armed(SyncWorkNames.BACKOFF).id
+
+        val driver = WorkManagerTestInitHelper.getTestDriver(context)!!
+        driver.setAllConstraintsMet(backoff)
+        driver.setInitialDelayMet(backoff)
+
+        assertEquals(listOf(RunTrigger.NEW_AUDIO, RunTrigger.BACKOFF), store.runs.map { it.trigger })
+        assertEquals(listOf("a.m4a", "a.m4a"), uploader.names)
+        assertNull(store.runs.last().stop)
     }
 
     @Test

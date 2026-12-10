@@ -197,6 +197,7 @@ private fun RunTrigger.label(): Int = when (this) {
     RunTrigger.MANUAL -> R.string.trigger_manual
     RunTrigger.BACKLOG -> R.string.trigger_backlog
     RunTrigger.RETRY -> R.string.trigger_retry
+    RunTrigger.BACKOFF -> R.string.trigger_backoff
     RunTrigger.NEW_AUDIO -> R.string.trigger_new_audio
     RunTrigger.PERIODIC -> R.string.trigger_periodic
     RunTrigger.SETTLE, RunTrigger.RATE_LIMIT -> R.string.trigger_automatic

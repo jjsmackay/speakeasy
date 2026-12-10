@@ -41,7 +41,7 @@ class HeldUntilReadyTest {
     fun missingPermissionHoldsTriggeredRunsAndRecordsNothing() = runBlocking {
         audioGranted = false
         var opened = 0
-        for (trigger in listOf(RunTrigger.NEW_AUDIO, RunTrigger.PERIODIC, RunTrigger.SETTLE, RunTrigger.RATE_LIMIT)) {
+        for (trigger in RunTrigger.entries.filter { it.automatic }) {
             val result = engine(sessions = { opened++; session(uploader).open() }).run(trigger)
             assertTrue(trigger.name, result.held)
             assertNull(trigger.name, result.stop)
@@ -79,7 +79,7 @@ class HeldUntilReadyTest {
         savedAt = NOW_MILLIS - 3_600_000
         lastRunStopped(StopReason.AUTH_FAILED)
 
-        for (trigger in listOf(RunTrigger.NEW_AUDIO, RunTrigger.PERIODIC, RunTrigger.SETTLE, RunTrigger.RATE_LIMIT)) {
+        for (trigger in RunTrigger.entries.filter { it.automatic }) {
             val result = engine().run(trigger)
             assertTrue(trigger.name, result.held)
             assertNull(trigger.name, result.stop)
@@ -117,6 +117,14 @@ class HeldUntilReadyTest {
         assertNull(result.stop)
         assertEquals(listOf("a.m4a"), uploader.names)
         assertEquals(RunTrigger.NEW_AUDIO, store.runs.last().trigger)
+    }
+
+    @Test
+    fun theAutomaticTriggersAreTheTriggersAndTheirFollowUps() {
+        assertEquals(
+            setOf(RunTrigger.NEW_AUDIO, RunTrigger.PERIODIC, RunTrigger.SETTLE, RunTrigger.RATE_LIMIT, RunTrigger.BACKOFF),
+            RunTrigger.entries.filter { it.automatic }.toSet(),
+        )
     }
 
     @Test

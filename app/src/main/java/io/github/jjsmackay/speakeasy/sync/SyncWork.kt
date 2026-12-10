@@ -112,9 +112,12 @@ class SyncScheduler(
         workManager.enqueueUniqueWork(SyncWorkNames.LATER, ExistingWorkPolicy.REPLACE, request)
     }
 
-    /** A new-audio run again after [BACKOFF_START], backing off from there, after transient trouble. */
+    /**
+     * A retry of a new-audio run after [BACKOFF_START], backing off from there, after transient
+     * trouble. Recorded as [RunTrigger.BACKOFF], an automatic retry.
+     */
     suspend fun scheduleBackoff() {
-        val request = syncRequest(RunTrigger.NEW_AUDIO) { setInitialDelay(BACKOFF_START) }
+        val request = syncRequest(RunTrigger.BACKOFF) { setInitialDelay(BACKOFF_START) }
         workManager.enqueueUniqueWork(SyncWorkNames.BACKOFF, ExistingWorkPolicy.KEEP, request)
     }
 
@@ -302,7 +305,7 @@ internal suspend fun SyncDeps.runOnce(trigger: RunTrigger, workId: UUID): Listen
  * Runs when the media index reports a change to audio, then re-arms the trigger on every exit
  * path. The re-arm replaces this work by name, which cancels it if it is still running, so
  * everything that must outlive the run is enqueued first: a transient failure becomes a separate
- * new-audio run under [SyncWorkNames.BACKOFF] rather than a retry of this one.
+ * [RunTrigger.BACKOFF] run under [SyncWorkNames.BACKOFF] rather than a retry of this one.
  */
 class NewAudioWorker(
     context: Context,
