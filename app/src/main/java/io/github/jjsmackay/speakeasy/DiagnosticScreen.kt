@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Throwaway diagnostic: what MediaStore holds under Recordings/ and what change events arrive. */
 @Composable
-fun DiagnosticScreen(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun DiagnosticScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val monitor = remember { RecordingsMonitor(context.contentResolver, scope) }
@@ -43,10 +43,7 @@ fun DiagnosticScreen(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) 
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Temporary entry point until recording-upload gives settings a place on the home screen.
-        item {
-            Button(onClick = onOpenSettings) { Text(stringResource(R.string.diagnostic_open_settings)) }
-        }
+        item { TextButton(onClick = onBack) { Text(stringResource(R.string.nav_back)) } }
         item { SectionTitle(stringResource(R.string.diagnostic_recordings_title)) }
         val current = rows
         when {
