@@ -20,7 +20,7 @@
 ## 4. Work scheduling
 
 - [ ] 4.1 Add `SyncWorker` with the result mapping, the `sync` unique work with `KEEP`, the expedited "Sync now" request, the 30-second `sync-settle` follow-up, the `Retry-After` follow-up, and the network constraint from settings; verify with work-testing under Robolectric for each stop reason and both network settings
-- [ ] 4.2 Add the backlog choice to `SettingsStore` and a skip worker that records current candidates as SKIPPED with hashes; verify with a JVM engine test that nothing uploads before a choice, and a worker test for skip
+- [ ] 4.2 Add the backlog choice and `backlogCutoff` to `SettingsStore`, a skip worker that records current candidates as SKIPPED with hashes, and omit `file_last_modified` for candidates added at or before the cutoff; verify with JVM engine tests that nothing uploads before a choice, that backlog uploads lack `file_last_modified` and later ones carry it, and a worker test for skip
 
 ## 5. Home screen
 
@@ -30,6 +30,5 @@
 
 ## Workflow follow-up
 
-- Before building: Jono agrees the permissions wording in design.md, and the `mediastore-check` device result is in CLAUDE.md.
 - On the Pixel 8 Pro against his Speakr: choose skip, make a recording, press Sync now, and confirm it arrives once with the tag and folder; then turn the server off, record again, and confirm the run stops and retries.
 - Archive the change after the device check.
