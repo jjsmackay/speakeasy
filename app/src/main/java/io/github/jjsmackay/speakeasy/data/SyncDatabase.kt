@@ -100,12 +100,15 @@ interface SyncDao {
         stop: StopReason?,
     )
 
-    @Query("SELECT * FROM run WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1")
+    @Query(LAST_FINISHED_RUN)
     fun lastFinishedRun(): Flow<RunEntity?>
 
-    @Query("SELECT * FROM run WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1")
+    @Query(LAST_FINISHED_RUN)
     suspend fun lastFinishedRunNow(): RunEntity?
 }
+
+private const val LAST_FINISHED_RUN =
+    "SELECT * FROM run WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1"
 
 @Database(entities = [RecordingEntity::class, RunEntity::class], version = 1, exportSchema = true)
 abstract class SyncDatabase : RoomDatabase() {

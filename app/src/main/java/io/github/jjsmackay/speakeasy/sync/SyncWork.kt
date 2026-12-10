@@ -221,8 +221,7 @@ class SyncDeps(val engine: SyncEngine, val scheduler: SyncScheduler) {
                 sessions = SettingsSessionProvider(settings),
                 settingsSavedAt = settings::savedAtMillis,
             )
-            val scheduler = SyncScheduler(WorkManager.getInstance(app)) { settings.settings.first().wifiOnly }
-            return SyncDeps(engine, scheduler)
+            return SyncDeps(engine, SyncScheduler.from(app))
         }
     }
 }
@@ -239,8 +238,7 @@ class SyncWorker(
         val trigger = inputData.getString(KEY_TRIGGER)
             ?.let { name -> RunTrigger.entries.firstOrNull { it.name == name } }
             ?: RunTrigger.MANUAL
-        val deps = deps()
-        return deps.runOnce(trigger, id)
+        return deps().runOnce(trigger, id)
     }
 
     companion object {
