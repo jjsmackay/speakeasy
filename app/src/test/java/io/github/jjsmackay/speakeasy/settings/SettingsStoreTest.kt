@@ -9,6 +9,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -77,7 +79,8 @@ class SettingsStoreTest {
     fun settingsSurviveANewStoreOnTheSameFile() = runBlocking {
         store.setWifiOnly(true)
         store.setToken("made-up-token")
-        scope.cancel()
+        // DataStore releases the file only once its scope has finished, not merely been cancelled.
+        scope.coroutineContext.job.cancelAndJoin()
 
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val reopened = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { file }, cipher)
