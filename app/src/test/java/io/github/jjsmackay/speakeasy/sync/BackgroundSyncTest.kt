@@ -15,6 +15,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.jjsmackay.speakeasy.speakr.UnreachableReason
 import io.github.jjsmackay.speakeasy.speakr.UploadResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,7 +46,11 @@ class BackgroundSyncTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             context,
             Configuration.Builder()
+                // Run work, and the coroutine workers inside it, on the thread that releases it,
+                // so a test driver call returns only after the run has finished.
                 .setExecutor(SynchronousExecutor())
+                .setTaskExecutor(SynchronousExecutor())
+                .setWorkerCoroutineContext(Dispatchers.Unconfined)
                 .setWorkerFactory(
                     object : WorkerFactory() {
                         override fun createWorker(c: Context, name: String, params: WorkerParameters) =
@@ -59,7 +64,10 @@ class BackgroundSyncTest {
     }
 
     private fun deps(uploader: Uploader = FakeUploader(), syncStore: SyncStore = store) =
-        SyncDeps(SyncEngine(source, syncStore, session(uploader), clock = { NOW_MILLIS }), scheduler)
+        SyncDeps(
+            SyncEngine(source, syncStore, session(uploader), clock = { NOW_MILLIS }, ioDispatcher = Dispatchers.Unconfined),
+            scheduler,
+        )
 
     private fun factory(deps: SyncDeps?) = object : WorkerFactory() {
         override fun createWorker(appContext: Context, workerClassName: String, params: WorkerParameters): ListenableWorker? =
