@@ -91,6 +91,12 @@ class FakeStore : SyncStore {
         Unit
     }
 
+    override suspend fun lastFinishedRun(): FinishedRun? = synchronized(this) {
+        runs.filter { it.finishedAt != null }
+            .maxWithOrNull(compareBy<FakeRun>({ it.finishedAt }, { it.id }))
+            ?.let { FinishedRun(checkNotNull(it.finishedAt), it.stop) }
+    }
+
     fun stateOf(name: String, path: String = "Recordings/"): RecordingState? = recordings[path to name]?.state
 }
 

@@ -1,5 +1,6 @@
 package io.github.jjsmackay.speakeasy.settings
 
+import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,8 +13,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.NetworkType
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.jjsmackay.speakeasy.RegisterComposeHost
 import io.github.jjsmackay.speakeasy.speakr.SpeakrClient
+import io.github.jjsmackay.speakeasy.sync.SyncScheduler
+import io.github.jjsmackay.speakeasy.sync.SyncWorkNames
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +66,8 @@ class SettingsViewModelTest {
     private lateinit var scope: CoroutineScope
     private lateinit var store: SettingsStore
     private lateinit var server: MockWebServer
+    private lateinit var workManager: WorkManager
+    private lateinit var scheduler: SyncScheduler
     private val viewModelStores = mutableListOf<ViewModelStore>()
 
     /** Requests the server saw, as path and `Authorization` header. */
@@ -71,6 +83,12 @@ class SettingsViewModelTest {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val file = File(folder.root, "speakr_settings.preferences_pb")
         store = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { file }, FakeTokenCipher())
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            ApplicationProvider.getApplicationContext<Application>(),
+            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
+        )
+        workManager = WorkManager.getInstance(ApplicationProvider.getApplicationContext<Application>())
+        scheduler = SyncScheduler(workManager) { store.settings.first().wifiOnly }
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -100,7 +118,7 @@ class SettingsViewModelTest {
         val base = server.url("/").toString().trimEnd('/')
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(store) { url, token ->
+                SettingsViewModel(store, onSaved = { scheduler.armAfterSettingsSaved() }) { url, token ->
                     clientUrls += url
                     SpeakrClient(base, token)
                 }
@@ -153,6 +171,39 @@ class SettingsViewModelTest {
         text("The URL must start with https://")
         assertNull(runBlocking { store.settings.first().url })
         assertTrue(requests.isEmpty())
+    }
+
+    /** The network each armed trigger waits for, or null for a trigger not armed. */
+    private fun armedNetworks(): List<NetworkType?> = listOf(SyncWorkNames.ON_AUDIO, SyncWorkNames.PERIODIC).map { name ->
+        workManager.getWorkInfosForUniqueWork(name).get()
+            .singleOrNull { it.state == WorkInfo.State.ENQUEUED }
+            ?.constraints?.requiredNetworkType
+    }
+
+    @Test
+    fun savingSettingsArmsTheTriggers() {
+        val vm = newViewModel()
+        show(vm)
+        vm.awaitState { it.loaded }
+        assertEquals(listOf(null, null), armedNetworks())
+
+        vm.onUrlChange("https://speakr.example.com")
+        vm.onTokenChange("made-up-token")
+        vm.save()
+        await { armedNetworks() == listOf(NetworkType.CONNECTED, NetworkType.CONNECTED) }
+    }
+
+    @Test
+    fun turningOnWifiOnlyReArmsOnUnmetered() {
+        configure()
+        val vm = newViewModel()
+        show(vm)
+        vm.awaitLists()
+        runBlocking { scheduler.armAtStart() }
+        assertEquals(listOf(NetworkType.CONNECTED, NetworkType.CONNECTED), armedNetworks())
+
+        vm.setWifiOnly(true)
+        await { armedNetworks() == listOf(NetworkType.UNMETERED, NetworkType.UNMETERED) }
     }
 
     @Test

@@ -174,6 +174,31 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun lastRunNamesEachTrigger() {
+        configured()
+        val expected = mapOf(
+            RunTrigger.MANUAL to "started manually",
+            RunTrigger.BACKLOG to "started to upload existing recordings",
+            RunTrigger.RETRY to "started by a retry",
+            RunTrigger.BACKOFF to "started by an automatic retry",
+            RunTrigger.NEW_AUDIO to "started by a new recording",
+            RunTrigger.PERIODIC to "started by the hourly check",
+            RunTrigger.SETTLE to "started automatically",
+            RunTrigger.RATE_LIMIT to "started automatically",
+        )
+        assertEquals(RunTrigger.entries.toSet(), expected.keys)
+        val vm = viewModel()
+        show(vm)
+        val time = formatLocalTime(Instant.ofEpochMilli(NOW_MILLIS))
+        for ((trigger, label) in expected) {
+            repo.lastRun.value = RunSummary(NOW_MILLIS, trigger, RunCounts(), null)
+            idle()
+            assertEquals(trigger, vm.state.value.lastRun?.trigger)
+            assertShown("$time, $label")
+        }
+    }
+
+    @Test
     fun tokenRejectedRunSaysSo() {
         configured()
         repo.lastRun.value = RunSummary(NOW_MILLIS, RunTrigger.MANUAL, RunCounts(), StopReason.AUTH_FAILED)

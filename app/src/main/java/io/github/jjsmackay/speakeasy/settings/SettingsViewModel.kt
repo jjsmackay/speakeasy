@@ -10,6 +10,7 @@ import io.github.jjsmackay.speakeasy.speakr.SpeakrClient
 import io.github.jjsmackay.speakeasy.speakr.SpeakrResult
 import io.github.jjsmackay.speakeasy.speakr.TokenInfo
 import io.github.jjsmackay.speakeasy.speakr.UnreachableReason
+import io.github.jjsmackay.speakeasy.sync.SyncScheduler
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 import kotlinx.coroutines.Job
@@ -81,6 +82,8 @@ data class SettingsUiState(
 
 class SettingsViewModel(
     private val store: SettingsStore,
+    /** Re-arms the background triggers, so they use what was just saved. */
+    private val onSaved: suspend () -> Unit = {},
     private val clientFor: (url: String, token: String) -> SpeakrClient,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SettingsUiState())
@@ -150,6 +153,7 @@ class SettingsViewModel(
                     _state.update { it.copy(tokenSaveFailed = true) }
                 }
             }
+            onSaved()
             check()
         }
     }
@@ -187,7 +191,10 @@ class SettingsViewModel(
     }
 
     fun setWifiOnly(enabled: Boolean) {
-        viewModelScope.launch { store.setWifiOnly(enabled) }
+        viewModelScope.launch {
+            store.setWifiOnly(enabled)
+            onSaved()
+        }
     }
 
     /** Removes every saved setting and returns the screen to its unconfigured state. */
@@ -209,6 +216,7 @@ class SettingsViewModel(
                 val app = checkNotNull(this[APPLICATION_KEY])
                 SettingsViewModel(
                     store = SettingsStore(app.speakrDataStore, KeystoreTokenCipher()),
+                    onSaved = { SyncScheduler.from(app).armAfterSettingsSaved() },
                     clientFor = { url, token -> SpeakrClient(url, token) },
                 )
             }

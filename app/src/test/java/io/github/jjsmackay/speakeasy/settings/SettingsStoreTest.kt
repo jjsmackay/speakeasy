@@ -54,6 +54,24 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun savingTheServerOrTokenStampsTheTime() = runBlocking {
+        var now = 1_000L
+        val timed = SettingsStore(dataStore, cipher, clock = { now })
+        assertNull(timed.savedAtMillis())
+
+        timed.setUrl("https://speakr.example.com")
+        assertEquals(1_000L, timed.savedAtMillis())
+        now = 2_000
+        timed.setToken("made-up-token")
+        assertEquals(2_000L, timed.savedAtMillis())
+        now = 3_000
+        timed.setWifiOnly(true)
+        timed.setTagId(4)
+        timed.setFolderId(7)
+        assertEquals(2_000L, timed.savedAtMillis())
+    }
+
+    @Test
     fun defaultsAreUnconfiguredWithWifiOnlyOff() = runBlocking {
         assertEquals(SpeakrSettings(), store.settings.first())
         assertFalse(store.settings.first().wifiOnly)

@@ -26,6 +26,9 @@
     <string name="trigger_manual">started manually</string>
     <string name="trigger_backlog">started to upload existing recordings</string>
     <string name="trigger_retry">started by a retry</string>
+    <string name="trigger_backoff">started by an automatic retry</string>
+    <string name="trigger_new_audio">started by a new recording</string>
+    <string name="trigger_periodic">started by the hourly check</string>
     <string name="trigger_automatic">started automatically</string>
     <string name="stop_not_configured">Stopped: Speakr isn\'t set up.</string>
     <string name="stop_no_backlog_choice">Waiting for your answer about the recordings already on this phone.</string>
