@@ -10,6 +10,8 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -104,6 +106,24 @@ class SpeakrClientTest {
         val base = baseUrl()
         server.close()
         assertEquals(Unreachable(UnreachableReason.CONNECTION_REFUSED), client(base).tokenInfo())
+    }
+
+    @Test
+    fun untrustedCertificateIsATlsFailure() = runBlocking {
+        // HTTPS has to be set before the server starts, so swap in a fresh one.
+        server.close()
+        server = MockWebServer()
+        // "localhost" may resolve to ::1 as well, where nothing listens, so OkHttp can end on a
+        // refused connection with the TLS failure suppressed. Either way the reason is TLS.
+        val selfSigned = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+        server.useHttps(HandshakeCertificates.Builder().heldCertificate(selfSigned).build().sslSocketFactory())
+        server.start()
+        assertTrue(baseUrl().startsWith("https://"))
+        respond(200, tokenBody.format("""["full"]"""))
+
+        assertEquals(Unreachable(UnreachableReason.TLS_FAILED), client().tokenInfo())
+        // The handshake failed first, so no request, and no token, reached the server.
+        assertEquals(0, server.requestCount)
     }
 
     @Test

@@ -135,10 +135,18 @@ private class BearerInterceptor(private val base: HttpUrl, private val token: St
     }
 }
 
-private fun reasonFor(e: IOException): UnreachableReason = when (e) {
+private fun reasonFor(e: IOException): UnreachableReason {
+    // OkHttp tries each address in turn and throws the last failure with the earlier ones
+    // suppressed, and coroutines may rethrow a copy with the original as its cause. A TLS failure
+    // on any address says more than a refusal on another, for example a server that answers on
+    // IPv4 but not on IPv6.
+    val failures = generateSequence<Throwable>(e) { it.cause }.flatMap { sequenceOf(it) + it.suppressed }
+    return if (failures.any { it is SSLException }) UnreachableReason.TLS_FAILED else reasonForOne(e)
+}
+
+private fun reasonForOne(e: IOException): UnreachableReason = when (e) {
     is UnknownHostException -> UnreachableReason.HOST_NOT_FOUND
     is ConnectException -> UnreachableReason.CONNECTION_REFUSED
     is InterruptedIOException -> UnreachableReason.TIMED_OUT
-    is SSLException -> UnreachableReason.TLS_FAILED
     else -> UnreachableReason.NETWORK
 }
