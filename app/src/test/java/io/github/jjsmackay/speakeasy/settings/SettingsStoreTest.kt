@@ -5,9 +5,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import java.io.File
 import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
@@ -165,5 +168,32 @@ class SettingsStoreTest {
         store.setToken("made-up-token")
         assertFalse(store.setUrl("https://speakr.example.com/speakr"))
         assertEquals("made-up-token", store.token())
+    }
+
+    @Test
+    fun keystoreWorkRunsOnTheCryptoDispatcher() = runBlocking {
+        val threads = CopyOnWriteArrayList<String>()
+        val recording = object : TokenCipher {
+            override fun encrypt(plaintext: String): EncryptedToken {
+                threads += Thread.currentThread().name
+                return cipher.encrypt(plaintext)
+            }
+
+            override fun decrypt(token: EncryptedToken): String {
+                threads += Thread.currentThread().name
+                return cipher.decrypt(token)
+            }
+        }
+        val executor = Executors.newSingleThreadExecutor { Thread(it, "crypto") }
+        try {
+            val onCrypto = SettingsStore(dataStore, recording, executor.asCoroutineDispatcher())
+            onCrypto.setToken("made-up-token")
+            assertEquals(TokenState.SET, onCrypto.settings.first().tokenState)
+            assertEquals("made-up-token", onCrypto.token())
+            // Coroutine debug mode appends " @coroutine#n" to the thread name.
+            assertEquals(listOf("crypto", "crypto", "crypto"), threads.map { it.substringBefore(" @") })
+        } finally {
+            executor.shutdown()
+        }
     }
 }

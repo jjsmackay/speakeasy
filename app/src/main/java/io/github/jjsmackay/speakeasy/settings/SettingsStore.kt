@@ -11,10 +11,14 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** The app's one settings file. Backups and device transfer exclude it with everything else. */
 val Context.speakrDataStore: DataStore<Preferences> by preferencesDataStore(name = "speakr_settings")
@@ -36,10 +40,14 @@ data class SpeakrSettings(
     val wifiOnly: Boolean = false,
 )
 
-/** Speakr connection settings on DataStore Preferences, with the token stored only encrypted. */
+/**
+ * Speakr connection settings on DataStore Preferences, with the token stored only encrypted.
+ * Keystore work runs on [cryptoDispatcher], never on the caller's (often Main) thread.
+ */
 class SettingsStore(
     private val dataStore: DataStore<Preferences>,
     private val cipher: TokenCipher,
+    private val cryptoDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
         if (e is IOException) emit(emptyPreferences()) else throw e
@@ -58,10 +66,13 @@ class SettingsStore(
             folderId = p[FOLDER_ID],
             wifiOnly = p[WIFI_ONLY] ?: false,
         )
-    }
+    }.flowOn(cryptoDispatcher)
 
     /** The plaintext token, or null if none is stored or it no longer decrypts. */
-    suspend fun token(): String? = preferences.first().encryptedToken()?.let(cipher::decryptOrNull)
+    suspend fun token(): String? {
+        val stored = preferences.first().encryptedToken() ?: return null
+        return withContext(cryptoDispatcher) { cipher.decryptOrNull(stored) }
+    }
 
     /**
      * Stores [url]. If it names a different server (scheme, host or port) from the stored URL, the
@@ -83,7 +94,7 @@ class SettingsStore(
     }
 
     suspend fun setToken(plaintext: String) {
-        val encrypted = cipher.encrypt(plaintext)
+        val encrypted = withContext(cryptoDispatcher) { cipher.encrypt(plaintext) }
         dataStore.edit {
             it[TOKEN_CIPHERTEXT] = encrypted.ciphertext.toBase64()
             it[TOKEN_IV] = encrypted.iv.toBase64()
