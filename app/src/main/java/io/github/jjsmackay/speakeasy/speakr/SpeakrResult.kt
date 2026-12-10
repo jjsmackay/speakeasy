@@ -24,3 +24,12 @@ enum class UnreachableReason {
     TLS_FAILED,
     NETWORK,
 }
+
+/** Transforms a [SpeakrResult.Ok] value and passes every failure through unchanged. */
+inline fun <T, R> SpeakrResult<T>.map(transform: (T) -> R): SpeakrResult<R> = when (this) {
+    is SpeakrResult.Ok -> SpeakrResult.Ok(transform(value))
+    SpeakrResult.Unauthorized -> SpeakrResult.Unauthorized
+    is SpeakrResult.Forbidden -> this
+    is SpeakrResult.Unreachable -> this
+    is SpeakrResult.HttpError -> this
+}

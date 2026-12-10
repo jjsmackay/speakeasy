@@ -17,6 +17,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -28,6 +29,13 @@ import okhttp3.Response
 /** What `GET /api/v1/tokens/current` says about the token. A scopeless token reports `full`. */
 @Serializable
 data class TokenInfo(val name: String? = null, val scopes: List<String> = emptyList())
+
+/** A tag or folder as the pickers show it. */
+@Serializable
+data class Named(val id: Long, val name: String)
+
+@Serializable
+private class TagsResponse(val tags: List<Named> = emptyList())
 
 /** Scopes Speakeasy needs: `upload` to send recordings, `read` to list tags and folders. */
 val REQUIRED_SCOPES = listOf("upload", "read")
@@ -66,6 +74,12 @@ class SpeakrClient(baseUrl: String, token: String, http: OkHttpClient = sharedHt
             is Ok -> missingScopes(result.value.scopes).let { if (it.isEmpty()) result else Forbidden(it) }
             else -> result
         }
+
+    /** Tags the token's user can apply, from `{"tags": [...]}`. Needs `read`. */
+    suspend fun tags(): SpeakrResult<List<Named>> = get("tags", TagsResponse.serializer()).map { it.tags }
+
+    /** Folders the token's user can file into; empty when folders are off. Needs `read`. */
+    suspend fun folders(): SpeakrResult<List<Named>> = get("folders", ListSerializer(Named.serializer()))
 
     private suspend fun <T> get(path: String, serializer: KSerializer<T>): SpeakrResult<T> {
         val url = base.newBuilder().addPathSegments("api/v1/").addPathSegments(path).build()
