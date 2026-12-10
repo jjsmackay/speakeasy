@@ -25,7 +25,7 @@
 ## 5. Home screen
 
 - [x] 5.1 Add navigation (Home, Settings, Diagnostics), move the permission gate to Home, and remove the temporary Settings button from the diagnostic screen; verify `./gradlew assembleDebug` builds and the diagnostic screen still opens
-- [ ] 5.2 Build Home and its ViewModel: connection state, backlog choice card, last run with trigger and outcome, 50 recent recordings with states, "Sync now" with running state, retry on rejected rows; all strings in `strings.xml`; verify ViewModel tests with fake stores for each state in `specs/sync-status/spec.md`, then `./gradlew lint testDebugUnitTest assembleDebug`
+- [x] 5.2 Build Home and its ViewModel: connection state, backlog choice card, last run with trigger and outcome, 50 recent recordings with states, "Sync now" with running state, retry on rejected rows; all strings in `strings.xml`; verify ViewModel tests with fake stores for each state in `specs/sync-status/spec.md`, then `./gradlew lint testDebugUnitTest assembleDebug`
 - [ ] 5.3 Grep the diff for any log, string template or UI text that could include the token or a raw response body, and confirm none does; verify by recording the grep and its empty result in the PR description
 
 ## Workflow follow-up

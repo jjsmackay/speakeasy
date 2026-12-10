@@ -147,7 +147,7 @@ class SpeakrClient(baseUrl: String, token: String, http: OkHttpClient = sharedHt
         return when {
             response.code == 401 -> Unauthorized
             response.code == 403 -> Forbidden(decodeOrNull(ErrorBody.serializer(), body)?.requiredScopes.orEmpty())
-            !response.isSuccessful -> HttpError(response.code, decodeOrNull(ErrorBody.serializer(), body)?.code)
+            !response.isSuccessful -> HttpError(response.code, safeCode(decodeOrNull(ErrorBody.serializer(), body)?.code))
             else -> decodeOrNull(serializer, body)?.let { Ok(it) } ?: HttpError(response.code, INVALID_RESPONSE)
         }
     }

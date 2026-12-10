@@ -163,7 +163,7 @@ private fun tokenSupportingText(state: SettingsUiState): Int = when {
 }
 
 @Composable
-private fun ConnectionStatusText(status: ConnectionStatus) {
+internal fun ConnectionStatusText(status: ConnectionStatus) {
     val text = when (status) {
         ConnectionStatus.NotConfigured -> stringResource(R.string.status_not_configured)
         ConnectionStatus.Checking -> stringResource(R.string.status_checking)

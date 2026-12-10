@@ -54,6 +54,8 @@ class SyncScheduler(
     /** A sync for [trigger]. Dropped if one is already queued or running under `sync`. */
     suspend fun requestSync(trigger: RunTrigger, expedited: Boolean = false) {
         val request = syncRequest(trigger) {
+            // Tagged so Home can tell a requested sync waiting for its network from a follow-up.
+            addTag(SyncWorkNames.SYNC)
             if (expedited) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
         workManager.enqueueUniqueWork(SyncWorkNames.SYNC, ExistingWorkPolicy.KEEP, request)
