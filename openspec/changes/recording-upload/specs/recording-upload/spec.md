@@ -52,6 +52,18 @@ The app SHALL upload each new candidate to `POST {url}/api/v1/recordings/upload`
 - **WHEN** `Recordings/Standup.m4a` with hash H and modified time 1765400000 s is uploaded
 - **THEN** the request carries `tag_ids[0]=7`, `idempotency_key=pixel-recorder-H`, `file_last_modified=1765400000000`, `notes=Pixel Recorder: Standup.m4a`, and no `folder_id`, `title` or `meeting_date`
 
+### Requirement: Backlog date
+When uploading recordings that were already present at the first-run choice, the app SHALL omit `file_last_modified`, because Pixel Recorder's bulk copies carry the copy time rather than the recording time; Speakr then dates them from the file itself.
+
+#### Scenario: Backlog upload
+- **GIVEN** the user chose to upload existing recordings, and `Recordings/18 Jan at 12_55.m4a` was present at that choice
+- **WHEN** it is uploaded
+- **THEN** the request carries no `file_last_modified`
+
+#### Scenario: New recording after the choice
+- **WHEN** a recording made after the choice is uploaded
+- **THEN** the request carries `file_last_modified` as usual
+
 ### Requirement: Accepted uploads
 The app SHALL treat 202, and 200 with `idempotent_replay: true`, as success: it records the recording as handled, with its hash and the Speakr recording ID.
 
