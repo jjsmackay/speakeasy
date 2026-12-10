@@ -103,23 +103,25 @@ data class HomeUiState(
  * Newest first, at most [RECENT_LIMIT].
  */
 fun recordingItems(candidates: List<Candidate>, stored: List<StoredRecording>, nowMillis: Long): List<RecordingItem> {
-    val byFile = stored.associateBy { it.key.relativePath to it.key.displayName }
-    val seen = mutableSetOf<Pair<String, String>>()
-    val items = candidates.map { c ->
-        val file = c.relativePath to c.displayName
-        seen += file
-        val record = byFile[file]?.takeIf { it.key == c.key }
+    val byFile = stored.associateBy { it.key.file }
+    val onPhone = candidates.mapTo(HashSet()) { it.key.file }
+    val phoneItems = candidates.map { c ->
+        val record = byFile[c.key.file]?.takeIf { it.key == c.key }
         val status = when {
             record != null -> record.status()
             nowMillis - c.modifiedSeconds * 1000 < SETTLE_MILLIS -> ItemStatus.Waiting
             else -> ItemStatus.NotYetUploaded
         }
         RecordingItem(c.key, status)
-    } + stored.filter { (it.key.relativePath to it.key.displayName) !in seen }.map { RecordingItem(it.key, it.status()) }
-    return items
+    }
+    val goneItems = stored.filter { it.key.file !in onPhone }.map { RecordingItem(it.key, it.status()) }
+    return (phoneItems + goneItems)
         .sortedWith(compareByDescending<RecordingItem> { it.key.modifiedSeconds }.thenBy { it.key.displayName })
         .take(RECENT_LIMIT)
 }
+
+/** A file's path and name, without the size and time that say whether it changed. */
+private val RecordingKey.file: Pair<String, String> get() = relativePath to displayName
 
 private fun StoredRecording.status(): ItemStatus = when (state) {
     RecordingState.UPLOADED -> ItemStatus.Uploaded(speakrId)

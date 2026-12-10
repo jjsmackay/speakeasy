@@ -34,9 +34,7 @@ class AppHomeRepository(context: Context) : HomeRepository {
 
     override val settings: Flow<SpeakrSettings> = store.settings
 
-    override val recent: Flow<List<StoredRecording>> = dao.recent(RECENT_LIMIT).map { rows ->
-        rows.map { StoredRecording(it.key, it.hash, it.state, it.speakrId, it.errorCode, it.updatedAtMillis) }
-    }
+    override val recent: Flow<List<StoredRecording>> = dao.recent(RECENT_LIMIT).map { rows -> rows.map { it.toStored() } }
 
     override val lastRun: Flow<RunSummary?> = dao.lastFinishedRun().map { run ->
         run?.let { RunSummary(checkNotNull(it.finishedAtMillis), it.trigger, it.counts, it.stopReason) }

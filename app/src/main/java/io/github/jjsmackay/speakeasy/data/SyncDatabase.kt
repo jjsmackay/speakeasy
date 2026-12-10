@@ -39,6 +39,8 @@ data class RecordingEntity(
     @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
 ) {
     val key: RecordingKey get() = RecordingKey(relativePath, displayName, sizeBytes, modifiedSeconds)
+
+    fun toStored(): StoredRecording = StoredRecording(key, hash, state, speakrId, errorCode, updatedAtMillis)
 }
 
 /** One sync run. [finishedAtMillis] is null while it runs, or if the process died during it. */

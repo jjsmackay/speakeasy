@@ -2,6 +2,7 @@ package io.github.jjsmackay.speakeasy.sync
 
 import io.github.jjsmackay.speakeasy.speakr.UploadResult
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -148,7 +149,7 @@ class SyncEngine(
 }
 
 /** Lower-case hex SHA-256 of everything [input] yields, read in chunks. */
-fun sha256Hex(input: java.io.InputStream): String {
+fun sha256Hex(input: InputStream): String {
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(64 * 1024)
     while (true) {
