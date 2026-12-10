@@ -3,7 +3,7 @@
 ## 1. Permission
 
 - [x] 1.1 Add `READ_MEDIA_AUDIO` to `AndroidManifest.xml` and no other permission; verify with `./gradlew lint` and by reading the merged manifest under `app/build/intermediates/merged_manifests/debug/`
-- [ ] 1.2 Add a permission gate composable: request on first open, denied state with "Ask again" and "Open settings" buttons, re-check on resume; verify `./gradlew assembleDebug` builds and the strings live in `strings.xml`
+- [x] 1.2 Add a permission gate composable: request on first open, denied state with "Ask again" and "Open settings" buttons, re-check on resume; verify `./gradlew assembleDebug` builds and the strings live in `strings.xml`
 
 ## 2. Query and observer
 

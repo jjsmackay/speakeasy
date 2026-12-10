@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Speakeasy</string>
+
+    <string name="permission_title">Audio access needed</string>
+    <string name="permission_explanation">Speakeasy can\'t list recordings until it has permission to read audio files. If the prompt no longer appears, grant it from the app\'s settings.</string>
+    <string name="permission_ask_again">Ask again</string>
+    <string name="permission_open_settings">Open settings</string>
 </resources>

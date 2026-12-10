@@ -41,7 +41,9 @@ fun SpeakeasyApp() {
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                AudioPermissionGate {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                }
             }
         }
     }
