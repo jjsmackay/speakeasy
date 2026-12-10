@@ -8,7 +8,7 @@
 ## 2. Storage
 
 - [x] 2.1 Add a `TokenCipher` interface and an AES-256-GCM implementation backed by `AndroidKeyStore`; verify with a JVM test using a fake cipher that a decryption failure reads as "token not set"
-- [ ] 2.2 Add a `SettingsStore` on DataStore Preferences holding URL, token ciphertext and IV, tag ID, folder ID and Wi-Fi-only (default off), with a clear-all; verify with Robolectric tests for round-trip, default and clear-all, including that clear-all leaves no ciphertext
+- [x] 2.2 Add a `SettingsStore` on DataStore Preferences holding URL, token ciphertext and IV, tag ID, folder ID and Wi-Fi-only (default off), with a clear-all; verify with Robolectric tests for round-trip, default and clear-all, including that clear-all leaves no ciphertext
 - [ ] 2.3 Add URL validation (https only, parseable, trailing slash stripped, path kept); verify with JUnit tests covering `https://speakr.example.com/`, a path prefix, `http://` and garbage input
 
 ## 3. Speakr client
