@@ -17,6 +17,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.jjsmackay.speakeasy.data.RoomSyncStore
+import io.github.jjsmackay.speakeasy.hasAudioPermission
 import io.github.jjsmackay.speakeasy.data.SyncDatabase
 import io.github.jjsmackay.speakeasy.settings.KeystoreTokenCipher
 import io.github.jjsmackay.speakeasy.settings.SettingsStore
@@ -240,6 +241,7 @@ class SyncDeps(val engine: SyncEngine, val scheduler: SyncScheduler) {
                 store = RoomSyncStore(SyncDatabase.get(app).dao()),
                 sessions = SettingsSessionProvider(settings),
                 settingsSavedAt = settings::savedAtMillis,
+                audioAccess = { app.hasAudioPermission() },
             )
             return SyncDeps(engine, SyncScheduler.from(app))
         }

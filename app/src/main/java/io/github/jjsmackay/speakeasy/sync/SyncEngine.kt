@@ -43,6 +43,8 @@ class SyncEngine(
     private val sessions: SessionProvider,
     /** When the user last saved the server or token, or null if never. */
     private val settingsSavedAt: suspend () -> Long? = { null },
+    /** Whether audio can be read. The app passes the READ_MEDIA_AUDIO check. */
+    private val audioAccess: AudioAccess = AudioAccess { true },
     private val clock: () -> Long = System::currentTimeMillis,
     private val lock: Mutex = SyncLock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -52,12 +54,14 @@ class SyncEngine(
      * [StopReason.INTERRUPTED] if the run is cancelled (rethrown), [StopReason.FAILED] if anything
      * else throws (returned, so the worker backs off and retries).
      *
-     * An [automatic][RunTrigger.automatic] run after a rejected token or wrong URL does nothing,
-     * and records nothing, until settings are saved again. Not recording it keeps the stop on Home
-     * and keeps the hold in place.
+     * An [automatic][RunTrigger.automatic] run does nothing, and records nothing, while audio
+     * can't be read, or after a rejected token or wrong URL until settings are saved again. Not
+     * recording it keeps an empty run off Home, keeps the stop there, and keeps the hold in place.
      */
     suspend fun run(trigger: RunTrigger): RunResult = lock.withLock {
-        if (trigger.automatic && heldForSettings()) return@withLock RunResult(NO_RUN, RunCounts(), null, held = true)
+        if (trigger.automatic && (!audioAccess.granted() || heldForSettings())) {
+            return@withLock RunResult(NO_RUN, RunCounts(), null, held = true)
+        }
         val runId = store.startRun(trigger, clock())
         val progress = Progress()
         val outcome = try {

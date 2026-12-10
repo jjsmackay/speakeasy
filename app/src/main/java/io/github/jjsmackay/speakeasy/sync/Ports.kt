@@ -175,6 +175,11 @@ fun interface Uploader {
 /** Settings plus an uploader bound to the saved server and token. */
 class SyncSession(val config: SyncConfig, val uploader: Uploader)
 
+/** Whether Speakeasy may read audio files. Without it the media index lists none of Recorder's. */
+fun interface AudioAccess {
+    fun granted(): Boolean
+}
+
 fun interface SessionProvider {
     /** The current session, or null if no server URL or readable token is saved. */
     suspend fun open(): SyncSession?

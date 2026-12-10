@@ -14,9 +14,10 @@ class HeldUntilReadyTest {
     private val store = FakeStore()
     private val uploader = FakeUploader()
     private var savedAt: Long? = null
+    private var audioGranted = true
 
     private fun engine(sessions: SessionProvider = session(uploader), now: Long = NOW_MILLIS) =
-        SyncEngine(source, store, sessions, settingsSavedAt = { savedAt }, clock = { now })
+        SyncEngine(source, store, sessions, settingsSavedAt = { savedAt }, audioAccess = { audioGranted }, clock = { now })
 
     /** A run that stopped on [stop], finished a minute before [NOW_MILLIS]. */
     private fun lastRunStopped(stop: StopReason) = runBlocking {
@@ -34,6 +35,36 @@ class HeldUntilReadyTest {
         assertEquals(2, opened)
         assertTrue(uploader.sent.isEmpty())
         assertEquals(0, source.opens.size)
+    }
+
+    @Test
+    fun missingPermissionHoldsTriggeredRunsAndRecordsNothing() = runBlocking {
+        audioGranted = false
+        var opened = 0
+        for (trigger in listOf(RunTrigger.NEW_AUDIO, RunTrigger.PERIODIC, RunTrigger.SETTLE, RunTrigger.RATE_LIMIT)) {
+            val result = engine(sessions = { opened++; session(uploader).open() }).run(trigger)
+            assertTrue(trigger.name, result.held)
+            assertNull(trigger.name, result.stop)
+            assertEquals(NO_RUN, result.runId)
+        }
+        assertEquals(0, opened)
+        assertTrue(uploader.sent.isEmpty())
+        assertEquals(0, source.opens.size)
+        // No empty run reaches Home's last-run line.
+        assertTrue(store.runs.isEmpty())
+    }
+
+    @Test
+    fun grantingThePermissionLiftsItsHold() = runBlocking {
+        audioGranted = false
+        assertTrue(engine().run(RunTrigger.NEW_AUDIO).held)
+
+        audioGranted = true
+        val result = engine().run(RunTrigger.NEW_AUDIO)
+
+        assertFalse(result.held)
+        assertEquals(listOf("a.m4a"), uploader.names)
+        assertEquals(RunTrigger.NEW_AUDIO, store.runs.single().trigger)
     }
 
     @Test

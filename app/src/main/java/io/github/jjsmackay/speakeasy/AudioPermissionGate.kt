@@ -32,7 +32,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 
 private const val AUDIO_PERMISSION = Manifest.permission.READ_MEDIA_AUDIO
 
-private fun Context.hasAudioPermission(): Boolean =
+/** True if READ_MEDIA_AUDIO is granted. */
+internal fun Context.hasAudioPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, AUDIO_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
 /**
