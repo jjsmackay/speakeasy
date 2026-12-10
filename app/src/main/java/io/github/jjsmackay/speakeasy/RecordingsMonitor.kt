@@ -49,19 +49,17 @@ class RecordingsMonitor(
         override fun onChange(selfChange: Boolean, uris: Collection<Uri>, flags: Int) {
             val time = formatLocalTime(Instant.now())
             val described = describeChangeFlags(flags)
-            if (uris.isEmpty()) {
-                _events.value = log.add(ChangeEvent(time, "(no uri)", described))
-            }
-            for (uri in uris) {
-                _events.value = log.add(ChangeEvent(time, uri.toString(), described))
-            }
+            val labels = uris.map(Uri::toString).ifEmpty { listOf("(no uri)") }
+            var snapshot = _events.value
+            for (label in labels) snapshot = log.add(ChangeEvent(time, label, described))
+            _events.value = snapshot
             scheduleRefresh()
         }
     }
 
     fun start() {
         if (!observing) {
-            resolver.registerContentObserver(Media.EXTERNAL_CONTENT_URI, true, observer)
+            resolver.registerContentObserver(COLLECTION, true, observer)
             observing = true
         }
         refreshNow()

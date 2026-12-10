@@ -28,11 +28,7 @@ fun describeChangeFlags(flags: Int): String {
         if (flags and NOTIFY_UPDATE != 0) add("update")
         if (flags and NOTIFY_DELETE != 0) add("delete")
     }
-    val known = NOTIFY_INSERT or NOTIFY_UPDATE or NOTIFY_DELETE
-    val rest = flags and known.inv()
-    return when {
-        names.isEmpty() -> "none (0x${flags.toString(16)})"
-        rest != 0 -> names.joinToString("+") + " (0x${flags.toString(16)})"
-        else -> names.joinToString("+")
-    }
+    val label = names.joinToString("+").ifEmpty { "none" }
+    val unknownBits = flags and (NOTIFY_INSERT or NOTIFY_UPDATE or NOTIFY_DELETE).inv()
+    return if (names.isEmpty() || unknownBits != 0) "$label (0x${flags.toString(16)})" else label
 }
