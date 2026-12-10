@@ -3,7 +3,7 @@
 ## 1. Dependencies and permission
 
 - [x] 1.1 Add kotlinx-serialization (plugin and json), lifecycle-viewmodel-compose and Robolectric to `gradle/libs.versions.toml` at current stable versions, and wire DataStore, OkHttp and MockWebServer into `app/build.gradle.kts`; verify `./gradlew assembleDebug` builds
-- [ ] 1.2 Add `INTERNET` to the manifest, leaving `READ_MEDIA_AUDIO` as the only other permission; verify by reading the merged debug manifest
+- [x] 1.2 Add `INTERNET` to the manifest, leaving `READ_MEDIA_AUDIO` as the only other permission; verify by reading the merged debug manifest
 
 ## 2. Storage
 
