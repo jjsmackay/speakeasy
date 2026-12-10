@@ -216,7 +216,7 @@ class SettingsViewModel(
                 val app = checkNotNull(this[APPLICATION_KEY])
                 SettingsViewModel(
                     store = SettingsStore(app.speakrDataStore, KeystoreTokenCipher()),
-                    onSaved = { SyncScheduler.from(app).arm() },
+                    onSaved = { SyncScheduler.from(app).armAfterSettingsSaved() },
                     clientFor = { url, token -> SpeakrClient(url, token) },
                 )
             }

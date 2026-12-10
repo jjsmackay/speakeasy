@@ -118,13 +118,27 @@ class SyncScheduler(
     }
 
     /**
-     * Arms both triggers with the current network preference. Called at app start and after
-     * settings are saved. A trigger run in progress is left alone: it re-arms itself as it ends,
-     * and replacing it would cancel the run.
+     * Arms both triggers at app start. The content trigger is enqueued only if none is waiting or
+     * running: the start may be WorkManager waking the process to run that very trigger, and
+     * replacing it then would cancel the run and leave the recording for the hourly check.
      */
-    suspend fun arm() {
+    suspend fun armAtStart() {
+        enqueueOnAudio(ExistingWorkPolicy.KEEP)
+        armPeriodic()
+    }
+
+    /**
+     * Re-arms both triggers after settings are saved, so a changed network preference applies. A
+     * trigger run in progress is left alone: it re-arms itself as it ends, with the new
+     * preference, and replacing it would cancel the run.
+     */
+    suspend fun armAfterSettingsSaved() {
         val onAudio = workManager.getWorkInfosForUniqueWorkFlow(SyncWorkNames.ON_AUDIO).first()
         if (onAudio.none { it.state == WorkInfo.State.RUNNING }) rearmOnAudio()
+        armPeriodic()
+    }
+
+    private suspend fun armPeriodic() {
         val request = PeriodicWorkRequestBuilder<SyncWorker>(PERIOD, PERIOD_FLEX)
             .setConstraints(networkConstraints().build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_START)
@@ -137,10 +151,16 @@ class SyncScheduler(
     }
 
     /**
-     * Arms the content-URI trigger, replacing any armed one. The update delay collapses a burst of
-     * changes into one run; the max delay caps how long a steady stream of changes can put it off.
+     * Arms the content-URI trigger, replacing any armed one. Used by the trigger's own run as it
+     * ends, and after settings are saved.
      */
-    suspend fun rearmOnAudio() {
+    suspend fun rearmOnAudio() = enqueueOnAudio(ExistingWorkPolicy.REPLACE)
+
+    /**
+     * The update delay collapses a burst of changes into one run; the max delay caps how long a
+     * steady stream of changes can put it off.
+     */
+    private suspend fun enqueueOnAudio(policy: ExistingWorkPolicy) {
         val constraints = networkConstraints()
             .addContentUriTrigger(MediaStoreRecordingSource.COLLECTION, true)
             .setTriggerContentUpdateDelay(CONTENT_UPDATE_DELAY)
@@ -151,7 +171,7 @@ class SyncScheduler(
             .addTag(SyncWorkNames.TAG)
             .addTag(SyncWorkNames.TRIGGER)
             .build()
-        workManager.enqueueUniqueWork(SyncWorkNames.ON_AUDIO, ExistingWorkPolicy.REPLACE, request)
+        workManager.enqueueUniqueWork(SyncWorkNames.ON_AUDIO, policy, request)
     }
 
     /**

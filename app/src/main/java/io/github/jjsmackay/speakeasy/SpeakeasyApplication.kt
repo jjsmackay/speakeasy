@@ -16,6 +16,6 @@ class SpeakeasyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { SyncScheduler.from(this@SpeakeasyApplication).arm() }
+        scope.launch { SyncScheduler.from(this@SpeakeasyApplication).armAtStart() }
     }
 }

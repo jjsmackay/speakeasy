@@ -102,7 +102,7 @@ class BackgroundSyncTest {
     @Test
     fun armEnqueuesBothTriggersOnAnyNetwork() = runBlocking {
         wifiOnly = false
-        scheduler.arm()
+        scheduler.armAtStart()
 
         assertOnAudioArmed(NetworkType.CONNECTED)
         val periodic = armed(SyncWorkNames.PERIODIC)
@@ -115,20 +115,20 @@ class BackgroundSyncTest {
     @Test
     fun armEnqueuesBothTriggersOnUnmeteredWhenWifiOnly() = runBlocking {
         wifiOnly = true
-        scheduler.arm()
+        scheduler.armAtStart()
 
         assertOnAudioArmed(NetworkType.UNMETERED)
         assertEquals(NetworkType.UNMETERED, armed(SyncWorkNames.PERIODIC).constraints.requiredNetworkType)
     }
 
     @Test
-    fun armingAgainReplacesTheTriggerAndUpdatesThePeriodicInPlace() = runBlocking {
-        scheduler.arm()
+    fun savingSettingsReplacesTheTriggerAndUpdatesThePeriodicInPlace() = runBlocking {
+        scheduler.armAtStart()
         val onAudio = armed(SyncWorkNames.ON_AUDIO).id
         val periodic = armed(SyncWorkNames.PERIODIC).id
 
         wifiOnly = true
-        scheduler.arm()
+        scheduler.armAfterSettingsSaved()
 
         assertNotEquals(onAudio, armed(SyncWorkNames.ON_AUDIO).id)
         assertEquals(1, unique(SyncWorkNames.ON_AUDIO).count { !it.state.isFinished })
@@ -138,8 +138,35 @@ class BackgroundSyncTest {
     }
 
     @Test
+    fun appStartKeepsAnArmedTrigger() = runBlocking {
+        scheduler.armAtStart()
+        val onAudio = armed(SyncWorkNames.ON_AUDIO).id
+        val periodic = armed(SyncWorkNames.PERIODIC).id
+
+        // WorkManager starting the process to run that trigger must not cancel it.
+        scheduler.armAtStart()
+
+        val infos = unique(SyncWorkNames.ON_AUDIO)
+        assertEquals(onAudio, infos.single().id)
+        assertEquals(WorkInfo.State.ENQUEUED, infos.single().state)
+        assertEquals(periodic, armed(SyncWorkNames.PERIODIC).id)
+    }
+
+    @Test
+    fun appStartArmsATriggerThatWasLost() = runBlocking {
+        scheduler.armAtStart()
+        val lost = armed(SyncWorkNames.ON_AUDIO).id
+        workManager.cancelWorkById(lost).result.get()
+
+        scheduler.armAtStart()
+
+        assertNotEquals(lost, armed(SyncWorkNames.ON_AUDIO).id)
+        assertOnAudioArmed()
+    }
+
+    @Test
     fun anAuthStopLeavesTheTriggersArmed() = runBlocking {
-        scheduler.arm()
+        scheduler.armAtStart()
         source.files += recording("a.m4a")
 
         val result = TestListenableWorkerBuilder<SyncWorker>(context)
@@ -205,7 +232,7 @@ class BackgroundSyncTest {
         source.files += recording("a.m4a")
         val uploader = FakeUploader()
         workerDeps = deps(uploader)
-        scheduler.arm()
+        scheduler.armAtStart()
         val first = armed(SyncWorkNames.ON_AUDIO).id
 
         WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(first)
@@ -223,7 +250,7 @@ class BackgroundSyncTest {
         source.files += recording("a.m4a")
         val uploader = FakeUploader()
         workerDeps = deps(uploader)
-        scheduler.arm()
+        scheduler.armAtStart()
         val periodic = armed(SyncWorkNames.PERIODIC).id
 
         val driver = WorkManagerTestInitHelper.getTestDriver(context)!!

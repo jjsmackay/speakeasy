@@ -2,8 +2,8 @@
 
 ## 1. Scheduler
 
-- [x] 1.1 Add `SyncScheduler.arm()` enqueuing `sync-on-audio` (content-URI trigger on the audio collection with descendants, 5 s update delay, 60 s max delay, `REPLACE`) and `sync-periodic` (1 hour, 15-minute flex, `UPDATE`), both with the network constraint from settings; verify with work-testing under Robolectric that both are enqueued with the right constraints for each Wi-Fi-only value
-- [x] 1.2 Add an `Application` subclass that calls `arm()` on start, register it in the manifest, and call `arm()` after settings are saved; verify with a test that saving settings re-arms with the new constraint
+- [x] 1.1 Add `SyncScheduler.armAtStart()` and `armAfterSettingsSaved()` enqueuing `sync-on-audio` (content-URI trigger on the audio collection with descendants, 5 s update delay, 60 s max delay; `KEEP` at start, `REPLACE` after a settings save) and `sync-periodic` (1 hour, 15-minute flex, `UPDATE`), both with the network constraint from settings; verify with work-testing under Robolectric that both are enqueued with the right constraints for each Wi-Fi-only value
+- [x] 1.2 Add an `Application` subclass that calls `armAtStart()` on start, register it in the manifest, and call `armAfterSettingsSaved()` after settings are saved; verify with tests that saving settings re-arms with the new constraint and that app start keeps an armed trigger
 
 ## 2. Workers
 

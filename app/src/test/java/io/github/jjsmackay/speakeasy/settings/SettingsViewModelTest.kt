@@ -118,7 +118,7 @@ class SettingsViewModelTest {
         val base = server.url("/").toString().trimEnd('/')
         val factory = viewModelFactory {
             initializer {
-                SettingsViewModel(store, onSaved = { scheduler.arm() }) { url, token ->
+                SettingsViewModel(store, onSaved = { scheduler.armAfterSettingsSaved() }) { url, token ->
                     clientUrls += url
                     SpeakrClient(base, token)
                 }
@@ -199,7 +199,7 @@ class SettingsViewModelTest {
         val vm = newViewModel()
         show(vm)
         vm.awaitLists()
-        runBlocking { scheduler.arm() }
+        runBlocking { scheduler.armAtStart() }
         assertEquals(listOf(NetworkType.CONNECTED, NetworkType.CONNECTED), armedNetworks())
 
         vm.setWifiOnly(true)

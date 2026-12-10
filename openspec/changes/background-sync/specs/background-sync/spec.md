@@ -33,11 +33,16 @@ The app SHALL request a sync roughly every hour under the usual rules and networ
 - **THEN** the recording is uploaded by a periodic sync within about an hour, given a usable network
 
 ### Requirement: Armed at start and after settings change
-The app SHALL arm both triggers when it starts and after settings are saved, replacing any already armed so the current network preference applies.
+The app SHALL arm both triggers when it starts, leaving a trigger that is already armed or running as it is. After settings are saved it SHALL re-arm both, replacing any armed trigger that is not running, so the current network preference applies.
 
 #### Scenario: Wi-Fi-only turned on
 - **WHEN** the user turns on Wi-Fi-only and saves
 - **THEN** both triggers are re-armed and from then on run only on an unmetered network
+
+#### Scenario: Started to run the trigger
+- **GIVEN** the new-audio trigger is armed and the app is not running
+- **WHEN** a recording is indexed and the system starts the app to run the trigger
+- **THEN** the trigger's run goes ahead; starting the app does not cancel or replace it
 
 #### Scenario: After a reboot
 - **WHEN** the phone reboots and the app is not opened

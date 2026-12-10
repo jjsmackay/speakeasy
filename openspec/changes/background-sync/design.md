@@ -20,7 +20,7 @@
 
 **Periodic unique work `sync-periodic`, 1 hour, 15-minute flex.** Enqueued with `ExistingPeriodicWorkPolicy.UPDATE`, so a changed network constraint applies without resetting the schedule. One hour balances battery against the cost of a missed notification. The device result may argue for less.
 
-**Arming points: `Application.onCreate` and settings save.** Both call `SyncScheduler.arm()`. A reboot is covered by WorkManager's reschedule receiver (`RECEIVE_BOOT_COMPLETED`, merged in by the library and kept in `recording-upload`). The content-trigger job is re-registered by WorkManager on boot, so it needs no boot receiver of its own.
+**Arming points: `Application.onCreate` and settings save.** `Application.onCreate` calls `SyncScheduler.armAtStart()`, which enqueues `sync-on-audio` with `KEEP`. The start may be WorkManager waking the process to run that very trigger, and `REPLACE` there would cancel it while still `ENQUEUED`, leaving the recording for the hourly run. Settings save calls `armAfterSettingsSaved()`, which re-arms `sync-on-audio` with `REPLACE` so a changed network constraint applies, unless it is `RUNNING`; that run re-arms itself with the new constraint as it ends. Both enqueue `sync-periodic` with `UPDATE`. A reboot is covered by WorkManager's reschedule receiver (`RECEIVE_BOOT_COMPLETED`, merged in by the library and kept in `recording-upload`). The content-trigger job is re-registered by WorkManager on boot, so it needs no boot receiver of its own.
 
 **Readiness check inside the engine, not in the scheduler.** The engine already returns early when not ready. Add "last run stopped on auth, and settings saved since" to that check using a `settingsSavedAt` timestamp against the run table. Triggers stay armed while not ready, because disarming and re-arming on every state change is more code and more ways to end up disarmed.
 
@@ -30,7 +30,7 @@
 
 - [Content-trigger notifications don't arrive for Recorder copies, or arrive late] → The periodic run still uploads within about an hour. The `mediastore-check` result tells us in advance.
 - [OEM or Doze delays both triggers] → Pixel is stock Android; WorkManager's maintenance windows apply. Acceptable for an MVP.
-- [A trigger is left disarmed by a crash between run and re-arm] → The re-arm is in `finally`, and `Application.onCreate` plus the periodic run re-arm it at the next start.
+- [A trigger is left disarmed by a crash between run and re-arm] → The re-arm is in `finally`, and `Application.onCreate` arms it at the next start if nothing is armed.
 
 ## Migration Plan
 
