@@ -3,7 +3,7 @@
 ## 1. Dependencies and manifest
 
 - [x] 1.1 Add Room (runtime, ktx, compiler via KSP), the KSP plugin, navigation-compose and work-testing to `gradle/libs.versions.toml` at current stable versions, and wire them plus WorkManager into `app/build.gradle.kts`; verify `./gradlew assembleDebug` builds
-- [ ] 1.2 Remove `FOREGROUND_SERVICE` and WorkManager's `SystemForegroundService` from the merged manifest with `tools:node="remove"`; verify by reading the merged debug manifest and listing its permissions in the PR
+- [x] 1.2 Remove `FOREGROUND_SERVICE` and WorkManager's `SystemForegroundService` from the merged manifest with `tools:node="remove"`; verify by reading the merged debug manifest and listing its permissions in the PR
 - [ ] 1.3 Reword the permissions rule in `CLAUDE.md` and `CONTRIBUTING.md` as the design says, naming the merged normal permissions; verify both files say the same
 
 ## 2. Engine
