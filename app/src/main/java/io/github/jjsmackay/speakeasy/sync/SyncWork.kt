@@ -29,6 +29,9 @@ object SyncWorkNames {
     const val LATER = "sync-later"
     const val SKIP = "sync-skip"
 
+    /** Runs the user asked for that must not be dropped: chained, each after the one before. */
+    const val NEXT = "sync-next"
+
     /** On every request that runs the engine, so the home screen can show any of them running. */
     const val TAG = "sync-run"
 }
@@ -60,6 +63,19 @@ class SyncScheduler(
             if (expedited) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
         workManager.enqueueUniqueWork(SyncWorkNames.SYNC, ExistingWorkPolicy.KEEP, request)
+    }
+
+    /**
+     * A sync for [trigger] that is never dropped: appended under `sync-next`, so it runs after any
+     * sync-next already queued, and waits on the engine's lock for any other run in progress. A
+     * failed or cancelled chain is replaced rather than blocking it.
+     */
+    suspend fun requestRunAfterCurrent(trigger: RunTrigger) {
+        val request = syncRequest(trigger) {
+            addTag(SyncWorkNames.SYNC)
+            setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        }
+        workManager.enqueueUniqueWork(SyncWorkNames.NEXT, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
     /** "Sync now": expedited, falling back to ordinary work when out of expedited quota. */

@@ -3,6 +3,7 @@ package io.github.jjsmackay.speakeasy.home
 import android.content.Context
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import io.github.jjsmackay.speakeasy.data.SyncDao
 import io.github.jjsmackay.speakeasy.data.SyncDatabase
 import io.github.jjsmackay.speakeasy.settings.ConnectionStatus
 import io.github.jjsmackay.speakeasy.settings.KeystoreTokenCipher
@@ -14,6 +15,7 @@ import io.github.jjsmackay.speakeasy.speakr.SpeakrClient
 import io.github.jjsmackay.speakeasy.sync.Candidate
 import io.github.jjsmackay.speakeasy.sync.MediaStoreRecordingSource
 import io.github.jjsmackay.speakeasy.sync.RecordingKey
+import io.github.jjsmackay.speakeasy.sync.RecordingSource
 import io.github.jjsmackay.speakeasy.sync.RunTrigger
 import io.github.jjsmackay.speakeasy.sync.StoredRecording
 import io.github.jjsmackay.speakeasy.sync.SyncScheduler
@@ -24,12 +26,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** [HomeRepository] on the app's DataStore, Room database, MediaStore and WorkManager. */
-class AppHomeRepository(context: Context) : HomeRepository {
-    private val app = context.applicationContext
-    private val store = SettingsStore(app.speakrDataStore, KeystoreTokenCipher())
-    private val dao = SyncDatabase.get(app).dao()
-    private val source = MediaStoreRecordingSource(app.contentResolver)
-    private val workManager = WorkManager.getInstance(app)
+class AppHomeRepository internal constructor(
+    private val store: SettingsStore,
+    private val dao: SyncDao,
+    private val source: RecordingSource,
+    private val workManager: WorkManager,
+    private val nowSeconds: () -> Long = { System.currentTimeMillis() / 1000 },
+) : HomeRepository {
+    constructor(context: Context) : this(
+        store = SettingsStore(context.applicationContext.speakrDataStore, KeystoreTokenCipher()),
+        dao = SyncDatabase.get(context.applicationContext).dao(),
+        source = MediaStoreRecordingSource(context.applicationContext.contentResolver),
+        workManager = WorkManager.getInstance(context.applicationContext),
+    )
+
     private val scheduler = SyncScheduler(workManager) { store.settings.first().wifiOnly }
 
     override val settings: Flow<SpeakrSettings> = store.settings
@@ -66,10 +76,10 @@ class AppHomeRepository(context: Context) : HomeRepository {
     override suspend fun syncNow() = scheduler.syncNow()
 
     override suspend fun chooseBacklog(upload: Boolean) {
-        val now = System.currentTimeMillis() / 1000
+        val now = nowSeconds()
         store.chooseBacklog(upload, now)
         if (upload) {
-            scheduler.requestSync(RunTrigger.BACKLOG, expedited = true)
+            scheduler.requestRunAfterCurrent(RunTrigger.BACKLOG)
         } else {
             scheduler.skipExisting(now)
         }
@@ -77,6 +87,6 @@ class AppHomeRepository(context: Context) : HomeRepository {
 
     override suspend fun retry(key: RecordingKey) {
         dao.clearRejected(key.relativePath, key.displayName)
-        scheduler.requestSync(RunTrigger.RETRY, expedited = true)
+        scheduler.requestRunAfterCurrent(RunTrigger.RETRY)
     }
 }

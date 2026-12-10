@@ -124,11 +124,15 @@ Every run SHALL be recorded with its finish time, its counts so far and, if it e
 - **THEN** the run is recorded as finished, failed, with one upload, and a retry is scheduled with backoff
 
 ### Requirement: One run at a time
-The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it.
+The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it. A retry of a rejected recording, or the choice to upload existing recordings, SHALL never be dropped: it gets a run after the current one.
 
 #### Scenario: Double trigger
 - **WHEN** "Sync now" is pressed while a sync is running
 - **THEN** no second upload of the same recording starts
+
+#### Scenario: Retry during a sync
+- **WHEN** the user retries a rejected recording while a sync is queued or running
+- **THEN** another run starts after that one finishes
 
 ### Requirement: First-run backlog choice
 Until the user chooses, the app SHALL NOT upload anything. Once the connection is ready it SHALL offer two choices about the recordings already present: upload them, or skip them, which records each as handled, with its hash, without uploading.
