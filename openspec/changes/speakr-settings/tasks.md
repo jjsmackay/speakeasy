@@ -19,7 +19,7 @@
 ## 4. Screen
 
 - [x] 4.1 Add the settings screen and its ViewModel: URL field, masked token field showing only "set" or "not set", connection check with the four outcomes, tag and folder dropdowns with "None" and the missing-ID state, Wi-Fi-only switch, clear settings with confirmation; all strings in `strings.xml`; verify `./gradlew lint testDebugUnitTest assembleDebug` passes
-- [ ] 4.2 Add a temporary "Settings" button on the diagnostic screen that opens the settings screen; verify by building and checking the button exists in the composable tree
+- [x] 4.2 Add a temporary "Settings" button on the diagnostic screen that opens the settings screen; verify by building and checking the button exists in the composable tree
 - [ ] 4.3 Grep the diff for any `Log.`, `println` or string template that could include the token, and confirm none does; verify by recording the grep command and its empty result in the PR description
 
 ## Workflow follow-up
