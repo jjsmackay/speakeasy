@@ -65,21 +65,29 @@ When uploading recordings that were already present at the first-run choice, the
 - **THEN** the request carries `file_last_modified` as usual
 
 ### Requirement: Accepted uploads
-The app SHALL treat 202, and 200 with `idempotent_replay: true`, as success: it records the recording as handled, with its hash and the Speakr recording ID.
+The app SHALL treat any 2xx answer that carries a recording ID as success, including 202, 201, and 200 with `idempotent_replay: true`: it records the recording as handled, with its hash and the Speakr recording ID. A 2xx without an ID SHALL be treated as a server error and retried; the idempotency key stops a second copy.
 
 #### Scenario: Replay after a lost answer
 - **WHEN** the server answers 200 with `idempotent_replay: true` and ID 123
 - **THEN** the recording is recorded as uploaded with ID 123
 
+#### Scenario: Created
+- **WHEN** the server answers 201 with ID 127
+- **THEN** the recording is recorded as uploaded with ID 127
+
 ### Requirement: Rejected files
-On 400 or 413 the app SHALL mark that recording as rejected with the error code, SHALL NOT retry it automatically, and SHALL carry on with the other candidates.
+On 400, 413, or any other 4xx not named under "Run-stopping failures" (such as 409 or 422), the app SHALL mark that recording as rejected with Speakr's error code, or `http_<status>` when the answer has none, SHALL NOT retry it automatically, and SHALL carry on with the other candidates.
 
 #### Scenario: Damaged file
 - **WHEN** the server answers 400 with code `audio_decode_failed`
 - **THEN** the recording is marked rejected with that code, and the run moves on to the next candidate
 
+#### Scenario: Other client error
+- **WHEN** the server answers 422 with no error code
+- **THEN** the recording is marked rejected with `http_422`, and the run moves on to the next candidate
+
 ### Requirement: Run-stopping failures
-On 401, 403, 429, 507, any 5xx, or a network failure, the app SHALL stop the run without marking the current recording as handled, and SHALL retry later: after `Retry-After` for 429, with backoff for the rest, and not until settings change for 401 and 403.
+On 401, 403, 404, 405, 429, 507, any 5xx, or a network failure, the app SHALL stop the run without marking the current recording as handled, and SHALL retry later: after `Retry-After` for 429, with backoff for 507, 5xx and network failures, and not until settings are saved again for 401, 403, 404 and 405. When it stops for 401, 403, 404 or 405 it SHALL also cancel any sync already queued.
 
 #### Scenario: Server down
 - **WHEN** the upload fails to connect
@@ -91,18 +99,40 @@ On 401, 403, 429, 507, any 5xx, or a network failure, the app SHALL stop the run
 
 #### Scenario: Token revoked
 - **WHEN** the server answers 401
-- **THEN** the run stops, the status says the token was rejected, and no automatic retry happens until settings are saved again
+- **THEN** the run stops, the status says the token was rejected, queued syncs are cancelled, and no automatic retry happens until settings are saved again
+
+#### Scenario: Wrong server URL
+- **WHEN** the server answers 404 or 405 to the upload
+- **THEN** the run stops, the status says the server URL is wrong, queued syncs are cancelled, and no automatic retry happens until settings are saved again
 
 #### Scenario: Speakr storage full
 - **WHEN** the server answers 507
 - **THEN** the run stops, the status says Speakr's storage quota is full, and a retry is scheduled with backoff
 
+### Requirement: Unreadable files
+When a recording can't be opened or read while it is hashed or sent, or its length changes during the upload, the app SHALL leave it unhandled, SHALL NOT treat this as a server failure, and SHALL carry on with the next candidate.
+
+#### Scenario: Deleted mid-upload
+- **WHEN** `Recordings/a.m4a` is deleted after it was hashed and before its upload finishes
+- **THEN** it stays unhandled, the run does not stop as unreachable, and the next candidate is uploaded
+
+### Requirement: Every run is recorded
+Every run SHALL be recorded with its finish time, its counts so far and, if it ended early, a stop reason, however it ends. An unexpected failure on the phone SHALL stop the run as failed and be retried with backoff; a run cancelled by the system SHALL be recorded as interrupted.
+
+#### Scenario: Unexpected failure
+- **WHEN** something on the phone throws during a run after one recording was uploaded
+- **THEN** the run is recorded as finished, failed, with one upload, and a retry is scheduled with backoff
+
 ### Requirement: One run at a time
-The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it.
+The app SHALL never run two syncs at once; a sync requested while one is running SHALL wait for it or be dropped, never run alongside it. A retry of a rejected recording, or the choice to upload existing recordings, SHALL never be dropped: it gets a run after the current one.
 
 #### Scenario: Double trigger
 - **WHEN** "Sync now" is pressed while a sync is running
 - **THEN** no second upload of the same recording starts
+
+#### Scenario: Retry during a sync
+- **WHEN** the user retries a rejected recording while a sync is queued or running
+- **THEN** another run starts after that one finishes
 
 ### Requirement: First-run backlog choice
 Until the user chooses, the app SHALL NOT upload anything. Once the connection is ready it SHALL offer two choices about the recordings already present: upload them, or skip them, which records each as handled, with its hash, without uploading.

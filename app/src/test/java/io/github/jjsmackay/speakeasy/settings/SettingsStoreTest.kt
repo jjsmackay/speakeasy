@@ -3,6 +3,7 @@ package io.github.jjsmackay.speakeasy.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import io.github.jjsmackay.speakeasy.sync.Backlog
 import java.io.File
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
@@ -140,6 +141,27 @@ class SettingsStoreTest {
         assertEquals(SpeakrSettings(), store.settings.first())
         assertTrue(dataStore.data.first().asMap().isEmpty())
         assertFalse(file.readBytes().decodeToString().contains(stored))
+    }
+
+    @Test
+    fun backlogIsUnchosenUntilTheUserAnswers() = runBlocking {
+        assertEquals(Backlog.Unchosen, store.settings.first().backlog)
+        store.chooseBacklog(upload = true, nowSeconds = 1_765_400_000)
+        assertEquals(Backlog.UploadExisting(1_765_400_000), store.settings.first().backlog)
+        store.chooseBacklog(upload = false, nowSeconds = 1_765_400_100)
+        assertEquals(Backlog.SkipExisting(1_765_400_100), store.settings.first().backlog)
+    }
+
+    @Test
+    fun clearKeepsTheBacklogChoice() = runBlocking {
+        store.setUrl("https://speakr.example.com")
+        store.setToken("made-up-token")
+        store.chooseBacklog(upload = false, nowSeconds = 1_765_400_000)
+
+        store.clear()
+
+        assertEquals(SpeakrSettings(backlog = Backlog.SkipExisting(1_765_400_000)), store.settings.first())
+        assertNull(store.token())
     }
 
     @Test

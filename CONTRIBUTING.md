@@ -37,7 +37,7 @@ This repo specifies behaviour with [OpenSpec](https://github.com/Fission-AI/Open
 
 ## Rules
 
-- Permissions stay at `READ_MEDIA_AUDIO` and `INTERNET`. Adding one needs a reason in the PR.
+- Permissions: Speakeasy requests no runtime permission but `READ_MEDIA_AUDIO`; declares no permission of its own but `INTERNET`. Libraries merge in only install-time ones the user never sees: WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`, and androidx.core's app-private `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No foreground service: the manifest removes WorkManager's `FOREGROUND_SERVICE` and `SystemForegroundService`. Adding a permission needs a reason in the PR.
 - No analytics, crash reporting or other calls to anything except the user's own Speakr.
 - Never log, display or export the Speakr token. Store it encrypted with the Android Keystore, and send it only in the `Authorization` header.
 - Treat Speakr being unreachable as "try again later", not as an error to show the user every time.

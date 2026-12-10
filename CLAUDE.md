@@ -5,7 +5,7 @@ Android app (Kotlin, Jetpack Compose) that uploads new Pixel Recorder recordings
 ## Rules
 
 - Follow `CONTRIBUTING.md`: Conventional Commits, squash-merge, OpenSpec for behaviour changes.
-- Permissions: `READ_MEDIA_AUDIO` and `INTERNET` only. No foreground service.
+- Permissions: Speakeasy requests no runtime permission but `READ_MEDIA_AUDIO`; declares no permission of its own but `INTERNET`. Libraries merge in only install-time ones the user never sees: WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`, and androidx.core's app-private `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No foreground service: the manifest removes WorkManager's `FOREGROUND_SERVICE` and `SystemForegroundService`.
 - Never log or display the Speakr token. Keystore-encrypted at rest, `Authorization: Bearer` header only.
 - Test data and examples use `speakr.example.com` and made-up names.
 

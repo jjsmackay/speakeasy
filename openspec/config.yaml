@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Android app, minSdk 33, sideloaded; no Play Store.
-  Permissions are READ_MEDIA_AUDIO and INTERNET only; no foreground service.
+  Runtime permission READ_MEDIA_AUDIO only; own permission INTERNET only (libraries merge in install-time ones); no foreground service.
   The only network peer is the user's own Speakr instance, which may be unreachable for long periods.
   Write artefacts in Australian English.
 
